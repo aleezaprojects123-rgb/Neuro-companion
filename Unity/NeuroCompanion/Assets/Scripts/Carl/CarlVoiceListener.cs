@@ -28,6 +28,12 @@ namespace NeuroCompanion.Carl
         [Header("Target Dialogue Controller")]
         public CarlDialogueController dialogueController;
 
+        // Optional hooks for in-game activities. Left null, behaviour is unchanged.
+        // TranscriptInterceptor returns true when an activity has handled the speech,
+        // so the conversational reply is not delivered.
+        public Func<string, bool> TranscriptInterceptor;
+        public Func<bool> SuppressTestHotkeys;
+
         [Header("Backend STT Configuration")]
         public string voiceSttEndpoint = "http://127.0.0.1:8000/api/v1/carl/voice-stt";
 
@@ -180,7 +186,7 @@ namespace NeuroCompanion.Carl
             try
             {
                 // Safe hotkey fallback check for Unity New Input System
-                if (CheckHotkeyTriggered())
+                if ((SuppressTestHotkeys == null || !SuppressTestHotkeys()) && CheckHotkeyTriggered())
                 {
                     TriggerManualFallback("Hi Carl, how are you?");
                     return;
@@ -453,7 +459,8 @@ namespace NeuroCompanion.Carl
                 if (req.result == UnityWebRequest.Result.Success)
                 {
                     string jsonResponse = req.downloadHandler.text;
-                    Debug.Log($"[CarlVoiceListener] STT Backend response: {jsonResponse}");
+                    // The response contains the patient's words, so it is not written to the log.
+                    Debug.Log("[CarlVoiceListener] STT Backend response received.");
 
                     var sttData = JsonUtility.FromJson<STTResponseData>(jsonResponse);
                     if (sttData != null && !string.IsNullOrEmpty(sttData.reply))
@@ -475,13 +482,18 @@ namespace NeuroCompanion.Carl
                             }
                         }
 
-                        if (dialogueController != null)
+                        bool handledByActivity = TryInterceptTranscript(sttData.transcription);
+                        if (!handledByActivity && dialogueController != null)
                         {
                             dialogueController.DeliverCarlReply(sttData.reply, sttData.action, dynamicClip);
                         }
 
                         _state = VADState.CarlSpeaking;
-                        _carlSpeechCooldownTimer = Mathf.Clamp(sttData.reply.Length * 0.08f, 5.0f, 10.0f);
+                        // A handled utterance may get no spoken answer (for example while paused),
+                        // so the microphone reopens quickly to hear "continue" or "stop".
+                        _carlSpeechCooldownTimer = handledByActivity
+                            ? 1.0f
+                            : Mathf.Clamp(sttData.reply.Length * 0.08f, 5.0f, 10.0f);
                         yield break;
                     }
                     else
@@ -510,6 +522,21 @@ namespace NeuroCompanion.Carl
                     _carlSpeechCooldownTimer = 3.0f;
                     yield break;
                 }
+            }
+        }
+
+        private bool TryInterceptTranscript(string transcription)
+        {
+            if (TranscriptInterceptor == null) return false;
+            try
+            {
+                return TranscriptInterceptor(transcription);
+            }
+            catch (Exception ex)
+            {
+                // An activity error must not leave the microphone stuck.
+                Debug.LogException(ex);
+                return false;
             }
         }
 

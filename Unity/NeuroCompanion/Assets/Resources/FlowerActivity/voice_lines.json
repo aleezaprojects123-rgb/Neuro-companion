@@ -1,0 +1,18 @@
+{
+  "lines": [
+    { "name": "start", "text": "That sounds lovely. Let's go and look at a flower together." },
+    { "name": "almost_there", "text": "Just a moment, we're nearly there." },
+    { "name": "pause", "text": "Of course. We'll wait. Just say continue when you're ready." },
+    { "name": "resume_walking", "text": "Lovely. Let's carry on." },
+    { "name": "resume_asking", "text": "Lovely. Let's carry on. Can you tell me what this flower is?" },
+    { "name": "skip", "text": "Of course. We can leave this one for another time. Let's head back." },
+    { "name": "stop", "text": "Of course. Thank you for spending this time with me. Let's head back." },
+    { "name": "finished", "text": "Thank you for looking at the flower with me. Let's walk back together." },
+    { "name": "rose_question", "text": "Can you tell me what this flower is?" },
+    { "name": "rose_hint", "text": "Let's look at it together. It has soft pink petals, layered one inside another. People often give these flowers to someone they love. Can you remember its name?" },
+    { "name": "rose_guess_hint", "text": "That's a lovely guess. Let's look at it together. It has soft pink petals, layered one inside another. People often give these flowers to someone they love. Can you remember its name?" },
+    { "name": "rose_correct", "text": "Yes, that's right! It's a pink rose. Well done! Look at those lovely soft petals." },
+    { "name": "rose_reveal", "text": "That's alright! This flower is called a pink rose. It has soft pink petals, layered one inside another. We can enjoy looking at it together." },
+    { "name": "rose_clarify", "text": "Take all the time you need. Which flower do you think this is?" }
+  ]
+}
