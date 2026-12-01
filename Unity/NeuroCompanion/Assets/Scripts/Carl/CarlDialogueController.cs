@@ -205,7 +205,7 @@ namespace NeuroCompanion.Carl
                 req.uploadHandler = new UploadHandlerRaw(bodyRaw);
                 req.downloadHandler = new DownloadHandlerBuffer();
                 req.SetRequestHeader("Content-Type", "application/json");
-                req.timeout = 3;
+                req.timeout = 25;
 
                 yield return req.SendWebRequest();
 
@@ -234,6 +234,8 @@ namespace NeuroCompanion.Carl
                 }
                 else
                 {
+                    Debug.LogWarning($"[CarlDialogueController] Chat endpoint error ({req.error}). Attempting backend reconnect...");
+                    NeuroCompanion.Backend.BackendAutoStarter.EnsureRunning();
                     reply = GetLocalFallbackReply(userText);
                 }
             }
@@ -337,7 +339,7 @@ namespace NeuroCompanion.Carl
         private AudioClip SelectMatchingVoiceClip(string replyText)
         {
             string lower = replyText.ToLower();
-            if (lower.Contains("fine") || lower.Contains("how are you feeling"))
+            if (lower.Contains("doing just fine") || lower.Contains("how are you feeling"))
                 return clipImFine;
             if (lower.Contains("hello there") || lower.Contains("good to see you"))
                 return clipHello;
@@ -346,7 +348,7 @@ namespace NeuroCompanion.Carl
             if (lower.Contains("coming along") || lower.Contains("cherry blossoms"))
                 return clipGardenPeace;
 
-            return clipImFine != null ? clipImFine : clipWelcome;
+            return null;
         }
 
         private IEnumerator TypewriterRoutine(string fullText)

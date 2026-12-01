@@ -77,9 +77,10 @@ class QuickPrompt(BaseModel):
     prompt: str
 
 
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 _cached_gemini_client = None
 _cached_sapi_voice = None

@@ -499,13 +499,15 @@ namespace NeuroCompanion.Carl
                 }
                 else
                 {
-                    Debug.LogWarning($"[CarlVoiceListener] STT endpoint error ({req.error}). Delivering warm companion fallback.");
+                    Debug.LogWarning($"[CarlVoiceListener] STT endpoint error ({req.error}). Reconnecting backend & delivering fallback.");
+                    NeuroCompanion.Backend.BackendAutoStarter.EnsureRunning();
+                    SetUIStatus("⚠️ Starting Carl's AI server... Try again in 3s", new Color(0.96f, 0.72f, 0.24f));
                     if (dialogueController != null)
                     {
-                        dialogueController.DeliverCarlReply("I hear you, my friend. It's so peaceful enjoying our garden together today.", "talk", null);
+                        dialogueController.DeliverCarlReply("I hear you, my friend. Give me just a second to warm up my hearing.", "talk", null);
                     }
                     _state = VADState.CarlSpeaking;
-                    _carlSpeechCooldownTimer = 4.0f;
+                    _carlSpeechCooldownTimer = 3.0f;
                     yield break;
                 }
             }
