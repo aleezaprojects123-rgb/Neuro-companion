@@ -494,3 +494,29 @@ async def get_quick_prompts() -> List[QuickPrompt]:
         QuickPrompt(id="p2", label="🌱 What are we doing today?", prompt="What are we doing today?"),
         QuickPrompt(id="p3", label="🌸 Tell me about the garden", prompt="Tell me about the garden"),
     ]
+
+
+# ---------------------------------------------------------------------------
+# Personal welcome: speak a fixed line in Carl's voice (no Gemini involved)
+# ---------------------------------------------------------------------------
+
+class CarlSpeakRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=300, description="Line for Carl to say")
+
+
+class CarlSpeakResponse(BaseModel):
+    audio_base64: Optional[str] = Field(None, description="Synthesized WAV audio (base64 encoded)")
+
+
+@carl_chat_router.post(
+    "/speak",
+    response_model=CarlSpeakResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Synthesize a fixed line in Carl's voice (used for the personal welcome)",
+)
+async def carl_speak(request: CarlSpeakRequest) -> CarlSpeakResponse:
+    """Turns a fixed sentence (e.g. "Hello Aleeza! Welcome...") into Carl's voice.
+    It only uses the existing speech synthesis; it never calls Gemini and stores nothing."""
+    text = re.sub(r"[<>&]", " ", request.text).strip()
+    audio = synthesize_speech_wav(text)  # same call and thread as /chat, so the same voice
+    return CarlSpeakResponse(audio_base64=audio)

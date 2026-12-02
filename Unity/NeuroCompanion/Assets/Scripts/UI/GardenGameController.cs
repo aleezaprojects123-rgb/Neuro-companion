@@ -85,6 +85,11 @@ namespace NeuroCompanion.Backend
                 _windAudioClip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/soft_calm_wind.wav");
             }
 #endif
+            // Desktop builds have no AssetDatabase; the same clip is shipped in Resources/Audio.
+            if (_windAudioClip == null)
+            {
+                _windAudioClip = Resources.Load<AudioClip>("Audio/soft_calm_wind");
+            }
 
             // Ensure Carl is resting far away and mic is dormant on initial load
             var welcomeCtrl = FindFirstObjectByType<Carl.CarlGardenWelcomeController>();

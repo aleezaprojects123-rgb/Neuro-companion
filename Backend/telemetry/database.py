@@ -38,7 +38,9 @@ from telemetry.schemas import (
     CaregiverOverride,
 )
 
-DEFAULT_DB_PATH = os.path.join(
+# NEUROCOMPANION_DB_PATH is set by the desktop app (nc_desktop_server.py) so the installed
+# application keeps its database in a writable per-user folder. Development is unchanged.
+DEFAULT_DB_PATH = os.environ.get("NEUROCOMPANION_DB_PATH") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "neurocompanion.db"
 )
 

@@ -141,15 +141,41 @@ namespace NeuroCompanion.Activities.Flower.Tests
         }
 
         [Test]
-        public void SecondIncorrectAnswerReveals()
+        public void SecondIncorrectAnswerAsksEitherOr()
         {
             _machine.SubmitAnswer("rose");
             ActivityResponse response = _machine.SubmitAnswer("tulip");
 
+            Assert.AreEqual(ResponseType.EitherOr, response.Type);
+            Assert.AreEqual(_daisy.guessAcknowledgementLine + " " + _daisy.eitherOrLine, response.Line);
+            AssertWaiting(2);
+        }
+
+        [Test]
+        public void ThirdIncorrectAnswerGivesTheFirstSound()
+        {
+            _machine.SubmitAnswer("rose");
+            _machine.SubmitAnswer("tulip");
+            ActivityResponse response = _machine.SubmitAnswer("lily");
+
+            Assert.AreEqual(ResponseType.FirstSound, response.Type);
+            Assert.AreEqual(_daisy.guessAcknowledgementLine + " " + _daisy.firstSoundLine, response.Line);
+            AssertWaiting(3);
+        }
+
+        [Test]
+        public void FourthIncorrectAnswerSaysItTogether()
+        {
+            _machine.SubmitAnswer("rose");
+            _machine.SubmitAnswer("tulip");
+            _machine.SubmitAnswer("lily");
+            ActivityResponse response = _machine.SubmitAnswer("orchid");
+
             Assert.AreEqual(ResponseType.Reveal, response.Type);
             Assert.AreEqual(_daisy.revealLine, response.Line);
+            StringAssert.Contains("Let's say it together", response.Line);
             Assert.AreEqual(QuestionState.Revealed, _machine.State);
-            Assert.AreEqual(2, _machine.IncorrectAttempts);
+            Assert.AreEqual(4, _machine.IncorrectAttempts);
         }
 
         [Test]
@@ -200,19 +226,24 @@ namespace NeuroCompanion.Activities.Flower.Tests
         public void RequestedHintDoesNotCount()
         {
             ActivityResponse response = _machine.RequestHint();
-            _machine.RequestHint();
+            ActivityResponse second = _machine.RequestHint();
+            ActivityResponse third = _machine.RequestHint();
 
             Assert.AreEqual(ResponseType.Hint, response.Type);
             Assert.AreEqual(_daisy.hintLine, response.Line);
+            Assert.AreEqual(ResponseType.EitherOr, second.Type, "Asking again gives the either/or question.");
+            Assert.AreEqual(_daisy.eitherOrLine, second.Line);
+            Assert.AreEqual(ResponseType.FirstSound, third.Type, "Then the first sound.");
+            Assert.AreEqual(_daisy.firstSoundLine, third.Line);
             AssertWaiting(0);
         }
 
         [Test]
-        public void FirstWrongGuessAfterRequestedHintStillGivesHint()
+        public void FirstWrongGuessAfterRequestedHintAsksEitherOr()
         {
             _machine.RequestHint();
 
-            Assert.AreEqual(ResponseType.Hint, _machine.SubmitAnswer("rose").Type);
+            Assert.AreEqual(ResponseType.EitherOr, _machine.SubmitAnswer("rose").Type);
             AssertWaiting(1);
         }
 

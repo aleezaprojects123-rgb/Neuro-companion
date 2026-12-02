@@ -49,12 +49,36 @@ namespace NeuroCompanion.Activities.Flower.Tests
             Assert.AreEqual(AssistanceTrigger.PauseRequested, _host.Assistance[2].Trigger);
         }
 
-        [Test]
-        public void ARepeatStrategyGentlyAsksAgain()
+        [TestCase("AS01_REPEAT_INSTRUCTION")]
+        [TestCase("AS06_SLOWER_SPEECH")]
+        public void RepeatStrategiesAskAgainSlowlyAndCalmly(string strategy)
         {
-            Assert.IsNotNull(_session.ApplyAssistance("AS01_REPEAT_INSTRUCTION", _session.QuestionId));
-            Assert.AreEqual(_rose.clarifyLine, _host.Last);
+            Assert.IsNotNull(_session.ApplyAssistance(strategy, _session.QuestionId));
+            Assert.AreEqual(ActivityLines.SlowRepeatFlower, _host.Last);
             Assert.AreEqual(0, _session.IncorrectAttempts);
+        }
+
+        [Test]
+        public void SimplifyStrategyAsksEitherOr()
+        {
+            Assert.IsNotNull(_session.ApplyAssistance("AS02_SIMPLIFY_INSTRUCTION", _session.QuestionId));
+            Assert.AreEqual(_rose.eitherOrLine, _host.Last);
+            Assert.AreEqual(0, _session.IncorrectAttempts);
+        }
+
+        [Test]
+        public void BirdToursUseTheBirdVersionOfTheSlowRepeat()
+        {
+            var host = new FakeHost();
+            var session = new FlowerActivitySession(host, VoiceClipTests.TourFlowers(), VoiceClipTests.TourBirds());
+            session.HandleTranscript("Let's look at the birds");
+            host.Speaking = false;
+            session.Update();
+            host.Arrived = true;
+            session.Update();
+
+            session.ApplyAssistance("AS01_REPEAT_INSTRUCTION", session.QuestionId);
+            Assert.AreEqual(ActivityLines.SlowRepeatBird, host.Last);
         }
 
         [TestCase("AS04_VISUAL_HINT")]

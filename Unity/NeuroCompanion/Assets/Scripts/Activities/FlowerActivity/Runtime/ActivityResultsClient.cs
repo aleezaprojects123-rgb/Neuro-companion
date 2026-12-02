@@ -55,12 +55,42 @@ namespace NeuroCompanion.Activities.Flower
             public int named_correctly;
         }
 
+        // The last account signed in on this computer; Patient Mode keeps using it after sign-out.
+        private const string ActivePatientKey = "nc_active_patient_id";
+
+        /// <summary>
+        /// The patient whose results an account sees: its patient id or linked patient if it
+        /// has one, otherwise one of its own based on the account id. Null without an account.
+        /// </summary>
+        public static string PatientIdFor(UserProfileDto profile)
+        {
+            if (profile == null) return null;
+            if (!string.IsNullOrWhiteSpace(profile.patient_id)) return profile.patient_id.Trim();
+            if (!string.IsNullOrWhiteSpace(profile.patient_association)) return profile.patient_association.Trim();
+            if (!string.IsNullOrWhiteSpace(profile.user_id)) return "user-" + profile.user_id.Trim();
+            return null;
+        }
+
+        /// <summary>Remembers the signed-in account as the patient for Patient Mode.</summary>
+        public static void RememberActivePatient(UserProfileDto profile)
+        {
+            string id = PatientIdFor(profile);
+            if (string.IsNullOrEmpty(id)) return;
+            PlayerPrefs.SetString(ActivePatientKey, id);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>
+        /// Who the current activity results belong to: the signed-in account, else the last
+        /// account signed in on this computer, else the default patient.
+        /// </summary>
         public static string CurrentPatientId()
         {
             UserProfileDto profile = AuthManager.Instance != null ? AuthManager.Instance.CurrentProfile : null;
-            if (profile != null && !string.IsNullOrWhiteSpace(profile.patient_id)) return profile.patient_id.Trim();
-            if (profile != null && !string.IsNullOrWhiteSpace(profile.patient_association)) return profile.patient_association.Trim();
-            return DefaultPatientId;
+            string id = PatientIdFor(profile);
+            if (!string.IsNullOrEmpty(id)) return id;
+            string remembered = PlayerPrefs.GetString(ActivePatientKey, string.Empty);
+            return string.IsNullOrEmpty(remembered) ? DefaultPatientId : remembered;
         }
 
         public static void Send(MonoBehaviour runner, string patientId, string flowerId, string outcome,

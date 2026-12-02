@@ -22,7 +22,8 @@ logger = logging.getLogger(__name__)
 
 # Default path matching the existing SQLite project database
 _BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DEFAULT_ASSISTANCE_DB_PATH = os.path.join(_BACKEND_DIR, "data", "neurocompanion.db")
+DEFAULT_ASSISTANCE_DB_PATH = os.environ.get("NEUROCOMPANION_DB_PATH") or os.path.join(
+    _BACKEND_DIR, "data", "neurocompanion.db")
 
 
 class AssistanceDecisionRepository:

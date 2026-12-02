@@ -29,6 +29,10 @@ namespace NeuroCompanion.Activities.Flower
         public const string ChooseAgain = "Would you like to see the flowers, or the birds?";
         public const string ChoiceDeclined = "Of course. We can do it another time.";
 
+        // Slow, calm repeat after a long silence (assistance strategies AS01 and AS06).
+        public const string SlowRepeatFlower = "There's no hurry... Take your time... Can you tell me... what this flower is?";
+        public const string SlowRepeatBird = "There's no hurry... Take your time... Can you tell me... what this bird is?";
+
         // Said when the assistance runtime approves an optional break (AS08).
         public const string OfferRest = "Would you like a little rest? Just say pause, or carry on whenever you're ready.";
 
@@ -44,6 +48,7 @@ namespace NeuroCompanion.Activities.Flower
             yield return Choose;
             yield return ChooseAgain;
             yield return ChoiceDeclined;
+            yield return SlowRepeatBird;
             foreach (string line in TourLines.Birds.AllLines()) yield return line;
             foreach (FlowerDefinition bird in birds)
             {
@@ -65,6 +70,7 @@ namespace NeuroCompanion.Activities.Flower
             yield return NextFlower;
             yield return SkipToNext;
             yield return OfferRest;
+            yield return SlowRepeatFlower;
             foreach (FlowerDefinition flower in flowers)
             {
                 foreach (string line in FlowerLines(flower)) yield return line;
@@ -76,6 +82,16 @@ namespace NeuroCompanion.Activities.Flower
             yield return flower.questionLine;
             yield return flower.hintLine;
             yield return flower.guessAcknowledgementLine + " " + flower.hintLine;
+            if (!string.IsNullOrEmpty(flower.eitherOrLine))
+            {
+                yield return flower.eitherOrLine;
+                yield return flower.guessAcknowledgementLine + " " + flower.eitherOrLine;
+            }
+            if (!string.IsNullOrEmpty(flower.firstSoundLine))
+            {
+                yield return flower.firstSoundLine;
+                yield return flower.guessAcknowledgementLine + " " + flower.firstSoundLine;
+            }
             yield return flower.correctLine;
             yield return flower.revealLine;
             yield return flower.clarifyLine;
@@ -512,10 +528,15 @@ namespace NeuroCompanion.Activities.Flower
         {
             if (!AwaitingAnswer || questionId != QuestionId || string.IsNullOrEmpty(strategyId)) return null;
 
-            if (strategyId.StartsWith("AS01") || strategyId.StartsWith("AS02") || strategyId.StartsWith("AS06"))
+            if (strategyId.StartsWith("AS01") || strategyId.StartsWith("AS06"))
             {
-                _host.Say(Flower.clarifyLine);                 // a gentle, simpler re-ask
-                return "repeated the question gently";
+                _host.Say(Tour == TourKind.Birds ? ActivityLines.SlowRepeatBird : ActivityLines.SlowRepeatFlower);
+                return "repeated the question slowly and calmly";
+            }
+            if (strategyId.StartsWith("AS02"))
+            {
+                Respond(_question.RequestEitherOr());          // "Is it a tulip... or a rose?"
+                return "asked an easier either/or question";
             }
             if (strategyId.StartsWith("AS03") || strategyId.StartsWith("AS04") ||
                 strategyId.StartsWith("AS05") || strategyId.StartsWith("AS09"))

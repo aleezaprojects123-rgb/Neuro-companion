@@ -20,6 +20,8 @@ namespace NeuroCompanion.Activities.Flower
         {
             public string name;
             public string text;
+            public string speak; // optional phonetic version used only when generating the clip
+            public int rate;     // optional speaking rate used only when generating the clip
         }
 
         [Serializable]

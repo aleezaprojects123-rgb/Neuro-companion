@@ -84,6 +84,12 @@ namespace NeuroCompanion.Backend
         private static readonly Color TabInactiveBg = new Color(0.933f, 0.925f, 0.910f, 1f);
 
         private bool _isWeeklyView = true;
+
+        // Age, sex and education entered for the patient (built at runtime when the scene has no inputs).
+        private bool _sexIsFemale;
+        private Button _maleButton, _femaleButton;
+        private bool _demographicsBuilt;
+        private bool _loadingDemographics;
         private readonly List<GameObject> _spawnedBars = new List<GameObject>();
         private string _patientId = NeuroCompanion.Activities.Flower.ActivityResultsClient.DefaultPatientId;
 
@@ -104,6 +110,7 @@ namespace NeuroCompanion.Backend
 
         private void Start()
         {
+            EnsureDemographicsInputs();
             if (_mmseInput  != null && string.IsNullOrEmpty(_mmseInput.text))  _mmseInput.text  = "24";
             if (_ageInput   != null && string.IsNullOrEmpty(_ageInput.text))   _ageInput.text   = "74";
             if (_educInput  != null && string.IsNullOrEmpty(_educInput.text))  _educInput.text  = "3";
@@ -130,12 +137,16 @@ namespace NeuroCompanion.Backend
                 : "Caregiver Mode";
 
             if (_patientNameText != null) _patientNameText.text = $"Welcome, <b>{name}</b>";
-            if (_patientIdText   != null) _patientIdText.text   = $"Patient: <b>{user?.patient_id ?? "patient_001"}</b>  ·  OASIS-1 Connected";
+            if (_patientIdText   != null) _patientIdText.text   = $"Patient: <b>{NeuroCompanion.Activities.Flower.ActivityResultsClient.PatientIdFor(user) ?? "patient_001"}</b>  ·  OASIS-1 Connected";
             if (_roleBadgeText   != null) _roleBadgeText.text   = role;
 
-            _patientId = !string.IsNullOrWhiteSpace(user?.patient_id)
-                ? user.patient_id.Trim()
-                : NeuroCompanion.Activities.Flower.ActivityResultsClient.DefaultPatientId;
+            // Each account has its own patient data; Patient Mode then uses this account too.
+            _patientId = NeuroCompanion.Activities.Flower.ActivityResultsClient.PatientIdFor(user)
+                         ?? NeuroCompanion.Activities.Flower.ActivityResultsClient.DefaultPatientId;
+            NeuroCompanion.Activities.Flower.ActivityResultsClient.RememberActivePatient(user);
+
+            EnsureDemographicsInputs();
+            LoadDemographics();
 
             SwitchChartView(true);
             OnEvaluateMmseClicked();
@@ -186,7 +197,13 @@ namespace NeuroCompanion.Backend
             if (_educInput != null && float.TryParse(_educInput.text, out float pe))
                 educ = Mathf.Clamp(pe, 1f, 5f);
 
-            string sex = (_sexDropdown != null && _sexDropdown.value == 1) ? "F" : "M";
+            string sex = _sexDropdown != null ? (_sexDropdown.value == 1 ? "F" : "M") : (_sexIsFemale ? "F" : "M");
+
+            // Show the values actually used, and remember them for this patient.
+            if (_mmseInput != null) _mmseInput.text = mmse.ToString("0");
+            if (_ageInput  != null) _ageInput.text  = age.ToString("0");
+            if (_educInput != null) _educInput.text = educ.ToString("0");
+            SaveDemographics();
 
             SetEvaluating(true);
 
@@ -527,6 +544,126 @@ namespace NeuroCompanion.Backend
             AddTMP(dayLbl, label, 12f, Muted, TextAlignmentOptions.Center);
 
             _spawnedBars.Add(col);
+        }
+
+        // ══════════════════════════════════════════════════════════════════════
+        // Patient details: age, sex, education (entered by the patient or caregiver)
+        // ══════════════════════════════════════════════════════════════════════
+
+        private void EnsureDemographicsInputs()
+        {
+            if (_demographicsBuilt || _mmseInput == null) return;
+            _demographicsBuilt = true;
+            if (_ageInput != null && _educInput != null) return;   // the scene already provides them
+
+            Transform card = _mmseInput.transform.parent;
+            Transform row = card.Find("PatientInfoRow");
+            if (row != null) row.gameObject.SetActive(false);
+            Transform sub = card.Find("Sub");
+            var subText = sub != null ? sub.GetComponent<TextMeshProUGUI>() : null;
+            if (subText != null) subText.text = "Enter the patient's age, sex, education level and MMSE score (0 – 30)";
+
+            const float yMin = 0.825f, yMax = 0.875f;
+            MakeRowLabel(card, "Lbl_Age", "Age", 0.06f, 0.12f, yMin, yMax);
+            _ageInput = MakeNumberInput(card, "Input_Age", "74", 3, 0.12f, 0.24f, yMin, yMax);
+
+            MakeRowLabel(card, "Lbl_Sex", "Sex", 0.27f, 0.33f, yMin, yMax);
+            if (_weeklyTabButton != null)
+            {
+                _maleButton = MakeChoiceButton(card, "Btn_Male", "Male", 0.33f, 0.45f, yMin, yMax, false);
+                _femaleButton = MakeChoiceButton(card, "Btn_Female", "Female", 0.46f, 0.60f, yMin, yMax, true);
+            }
+
+            MakeRowLabel(card, "Lbl_Education", "Education (1–5)", 0.63f, 0.83f, yMin, yMax);
+            _educInput = MakeNumberInput(card, "Input_Education", "3", 1, 0.83f, 0.94f, yMin, yMax);
+
+            _ageInput.onEndEdit.AddListener(_ => SaveDemographics());
+            _educInput.onEndEdit.AddListener(_ => SaveDemographics());
+            _mmseInput.onEndEdit.AddListener(_ => SaveDemographics());
+            ApplySexStyle();
+        }
+
+        private void MakeRowLabel(Transform card, string name, string text, float xMin, float xMax, float yMin, float yMax)
+        {
+            var go = MakeChild(card.gameObject, name);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(xMin, yMin); rt.anchorMax = new Vector2(xMax, yMax);
+            rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+            AddTMP(go, text, 16f, Charcoal, TextAlignmentOptions.MidlineLeft);
+        }
+
+        private TMP_InputField MakeNumberInput(Transform card, string name, string value, int maxChars,
+            float xMin, float xMax, float yMin, float yMax)
+        {
+            var field = Instantiate(_mmseInput, card);
+            field.name = name;
+            var rt = (RectTransform)field.transform;
+            rt.anchorMin = new Vector2(xMin, yMin); rt.anchorMax = new Vector2(xMax, yMax);
+            rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+            field.onEndEdit.RemoveAllListeners();
+            field.onValueChanged.RemoveAllListeners();
+            field.contentType = TMP_InputField.ContentType.IntegerNumber;
+            field.characterLimit = maxChars;
+            field.text = value;
+            if (field.placeholder is TMP_Text placeholder) placeholder.text = value;
+            return field;
+        }
+
+        private Button MakeChoiceButton(Transform card, string name, string label, float xMin, float xMax,
+            float yMin, float yMax, bool female)
+        {
+            var button = Instantiate(_weeklyTabButton, card);
+            button.name = name;
+            var rt = (RectTransform)button.transform;
+            rt.anchorMin = new Vector2(xMin, yMin); rt.anchorMax = new Vector2(xMax, yMax);
+            rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(() =>
+            {
+                _sexIsFemale = female;
+                ApplySexStyle();
+                SaveDemographics();
+            });
+            var t = button.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (t != null) t.text = label;
+            return button;
+        }
+
+        private void ApplySexStyle()
+        {
+            if (_maleButton != null) ApplyTabStyle(ChoiceBackground(_maleButton), _maleButton, !_sexIsFemale);
+            if (_femaleButton != null) ApplyTabStyle(ChoiceBackground(_femaleButton), _femaleButton, _sexIsFemale);
+        }
+
+        private static Image ChoiceBackground(Button button)
+        {
+            var img = button.GetComponent<Image>();
+            return img != null ? img : button.GetComponentInChildren<Image>(true);
+        }
+
+        private string PrefKey(string field) => $"nc_patient_{_patientId}_{field}";
+
+        // Remembered on this computer for each patient, so they are not entered every time.
+        private void LoadDemographics()
+        {
+            _loadingDemographics = true;
+            if (_ageInput != null && PlayerPrefs.HasKey(PrefKey("age"))) _ageInput.text = PlayerPrefs.GetString(PrefKey("age"));
+            if (_educInput != null && PlayerPrefs.HasKey(PrefKey("educ"))) _educInput.text = PlayerPrefs.GetString(PrefKey("educ"));
+            if (_mmseInput != null && PlayerPrefs.HasKey(PrefKey("mmse"))) _mmseInput.text = PlayerPrefs.GetString(PrefKey("mmse"));
+            _sexIsFemale = PlayerPrefs.GetString(PrefKey("sex"), "M") == "F";
+            if (_sexDropdown != null) _sexDropdown.value = _sexIsFemale ? 1 : 0;
+            ApplySexStyle();
+            _loadingDemographics = false;
+        }
+
+        private void SaveDemographics()
+        {
+            if (_loadingDemographics || string.IsNullOrEmpty(_patientId)) return;
+            if (_ageInput != null && !string.IsNullOrWhiteSpace(_ageInput.text)) PlayerPrefs.SetString(PrefKey("age"), _ageInput.text.Trim());
+            if (_educInput != null && !string.IsNullOrWhiteSpace(_educInput.text)) PlayerPrefs.SetString(PrefKey("educ"), _educInput.text.Trim());
+            if (_mmseInput != null && !string.IsNullOrWhiteSpace(_mmseInput.text)) PlayerPrefs.SetString(PrefKey("mmse"), _mmseInput.text.Trim());
+            PlayerPrefs.SetString(PrefKey("sex"), _sexIsFemale ? "F" : "M");
+            PlayerPrefs.Save();
         }
 
         private static void SetKpiEmpty(TextMeshProUGUI t, string label, string val)

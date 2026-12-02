@@ -57,6 +57,16 @@
       "text": "Would you like a little rest? Just say pause, or carry on whenever you're ready."
     },
     {
+      "name": "slow_repeat_flower",
+      "text": "There's no hurry... Take your time... Can you tell me... what this flower is?",
+      "rate": -3
+    },
+    {
+      "name": "slow_repeat_bird",
+      "text": "There's no hurry... Take your time... Can you tell me... what this bird is?",
+      "rate": -3
+    },
+    {
       "name": "birds_start",
       "text": "Lovely. Let's go and see some of the birds in our garden."
     },
@@ -77,6 +87,24 @@
       "text": "That was our last bird. Thank you for looking at the birds with me. Let's walk back together."
     },
     {
+      "name": "rose_either_or",
+      "text": "Let me make it easier. Is it a tulip... or a rose?"
+    },
+    {
+      "name": "rose_guess_either_or",
+      "text": "That's a lovely guess. Let me make it easier. Is it a tulip... or a rose?"
+    },
+    {
+      "name": "rose_first_sound",
+      "text": "Here's a little help. It starts with Ro... Ro...",
+      "speak": "Here's a little help. It starts with roe... roe..."
+    },
+    {
+      "name": "rose_guess_first_sound",
+      "text": "That's a lovely guess. Here's a little help. It starts with Ro... Ro...",
+      "speak": "That's a lovely guess. Here's a little help. It starts with roe... roe..."
+    },
+    {
       "name": "rose_question",
       "text": "Can you tell me what this flower is?"
     },
@@ -94,11 +122,29 @@
     },
     {
       "name": "rose_reveal",
-      "text": "That's alright! This flower is called a pink rose. It has soft pink petals, layered one inside another. We can enjoy looking at it together."
+      "text": "That's alright. Let's say it together... Rose! Lovely. A pink rose, with soft petals layered one inside another."
     },
     {
       "name": "rose_clarify",
       "text": "Take all the time you need. Which flower do you think this is?"
+    },
+    {
+      "name": "lavender_either_or",
+      "text": "Let me make it easier. Is it lavender... or a sunflower?"
+    },
+    {
+      "name": "lavender_guess_either_or",
+      "text": "That's a lovely guess. Let me make it easier. Is it lavender... or a sunflower?"
+    },
+    {
+      "name": "lavender_first_sound",
+      "text": "Here's a little help. It starts with La... La...",
+      "speak": "Here's a little help. It starts with lah... lah..."
+    },
+    {
+      "name": "lavender_guess_first_sound",
+      "text": "That's a lovely guess. Here's a little help. It starts with La... La...",
+      "speak": "That's a lovely guess. Here's a little help. It starts with lah... lah..."
     },
     {
       "name": "lavender_hint",
@@ -114,7 +160,25 @@
     },
     {
       "name": "lavender_reveal",
-      "text": "That's alright! This flower is called lavender. It has tiny purple flowers and a soft, calming scent. We can enjoy looking at it together."
+      "text": "That's alright. Let's say it together... Lavender! Lovely. Tiny purple flowers with a soft, calming scent."
+    },
+    {
+      "name": "daisy_either_or",
+      "text": "Let me make it easier. Is it a lily... or a daisy?"
+    },
+    {
+      "name": "daisy_guess_either_or",
+      "text": "That's a lovely guess. Let me make it easier. Is it a lily... or a daisy?"
+    },
+    {
+      "name": "daisy_first_sound",
+      "text": "Here's a little help. It starts with Day... Day...",
+      "speak": "Here's a little help. It starts with day... day..."
+    },
+    {
+      "name": "daisy_guess_first_sound",
+      "text": "That's a lovely guess. Here's a little help. It starts with Day... Day...",
+      "speak": "That's a lovely guess. Here's a little help. It starts with day... day..."
     },
     {
       "name": "daisy_hint",
@@ -130,7 +194,25 @@
     },
     {
       "name": "daisy_reveal",
-      "text": "That's alright! This flower is called a daisy. Daisies have lovely white petals and a yellow center. We can enjoy looking at it together."
+      "text": "That's alright. Let's say it together... Daisy! Lovely. White petals around a sunny yellow center."
+    },
+    {
+      "name": "marigold_either_or",
+      "text": "Let me make it easier. Is it a marigold... or a tulip?"
+    },
+    {
+      "name": "marigold_guess_either_or",
+      "text": "That's a lovely guess. Let me make it easier. Is it a marigold... or a tulip?"
+    },
+    {
+      "name": "marigold_first_sound",
+      "text": "Here's a little help. It starts with Ma... Ma...",
+      "speak": "Here's a little help. It starts with mare... mare..."
+    },
+    {
+      "name": "marigold_guess_first_sound",
+      "text": "That's a lovely guess. Here's a little help. It starts with Ma... Ma...",
+      "speak": "That's a lovely guess. Here's a little help. It starts with mare... mare..."
     },
     {
       "name": "marigold_hint",
@@ -146,7 +228,25 @@
     },
     {
       "name": "marigold_reveal",
-      "text": "That's alright! This flower is called a marigold. It has bright orange and golden yellow petals. We can enjoy looking at it together."
+      "text": "That's alright. Let's say it together... Marigold! Lovely. Bright orange and golden yellow petals."
+    },
+    {
+      "name": "goose_either_or",
+      "text": "Let me make it easier. Is it a goose... or a robin?"
+    },
+    {
+      "name": "goose_guess_either_or",
+      "text": "That's a lovely guess. Let me make it easier. Is it a goose... or a robin?"
+    },
+    {
+      "name": "goose_first_sound",
+      "text": "Here's a little help. It starts with Goo... Goo...",
+      "speak": "Here's a little help. It starts with goo... goo..."
+    },
+    {
+      "name": "goose_guess_first_sound",
+      "text": "That's a lovely guess. Here's a little help. It starts with Goo... Goo...",
+      "speak": "That's a lovely guess. Here's a little help. It starts with goo... goo..."
     },
     {
       "name": "goose_question",
@@ -166,11 +266,29 @@
     },
     {
       "name": "goose_reveal",
-      "text": "That's alright! This bird is called a goose. It has a long neck and webbed feet, and it likes to honk. We can enjoy watching it together."
+      "text": "That's alright. Let's say it together... Goose! Lovely. A long neck, webbed feet, and a loud honk."
     },
     {
       "name": "goose_clarify",
       "text": "Take all the time you need. Which bird do you think this is?"
+    },
+    {
+      "name": "peacock_either_or",
+      "text": "Let me make it easier. Is it a pigeon... or a peacock?"
+    },
+    {
+      "name": "peacock_guess_either_or",
+      "text": "That's a lovely guess. Let me make it easier. Is it a pigeon... or a peacock?"
+    },
+    {
+      "name": "peacock_first_sound",
+      "text": "Here's a little help. It starts with Pea... Pea...",
+      "speak": "Here's a little help. It starts with pee... pee..."
+    },
+    {
+      "name": "peacock_guess_first_sound",
+      "text": "That's a lovely guess. Here's a little help. It starts with Pea... Pea...",
+      "speak": "That's a lovely guess. Here's a little help. It starts with pee... pee..."
     },
     {
       "name": "peacock_hint",
@@ -186,7 +304,25 @@
     },
     {
       "name": "peacock_reveal",
-      "text": "That's alright! This bird is called a peacock. It has a shining blue neck and opens its long tail like a fan. We can enjoy watching it together."
+      "text": "That's alright. Let's say it together... Peacock! Lovely. A shining blue neck, and a tail that opens like a fan."
+    },
+    {
+      "name": "parrot_either_or",
+      "text": "Let me make it easier. Is it a parrot... or a crow?"
+    },
+    {
+      "name": "parrot_guess_either_or",
+      "text": "That's a lovely guess. Let me make it easier. Is it a parrot... or a crow?"
+    },
+    {
+      "name": "parrot_first_sound",
+      "text": "Here's a little help. It starts with Pa... Pa...",
+      "speak": "Here's a little help. It starts with pair... pair..."
+    },
+    {
+      "name": "parrot_guess_first_sound",
+      "text": "That's a lovely guess. Here's a little help. It starts with Pa... Pa...",
+      "speak": "That's a lovely guess. Here's a little help. It starts with pair... pair..."
     },
     {
       "name": "parrot_hint",
@@ -202,7 +338,7 @@
     },
     {
       "name": "parrot_reveal",
-      "text": "That's alright! This bird is called a parrot. It has bright blue and white feathers, and it can copy words people say. We can enjoy watching it together."
+      "text": "That's alright. Let's say it together... Parrot! Lovely. Bright feathers, and it can copy words people say."
     }
   ]
 }

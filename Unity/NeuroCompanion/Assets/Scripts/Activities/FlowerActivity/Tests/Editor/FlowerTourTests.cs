@@ -234,13 +234,17 @@ namespace NeuroCompanion.Activities.Flower.Tests
         }
 
         [Test]
-        public void EachFlowerGetsOneClueThenARevealThenMovesOn()
+        public void EachFlowerGetsClueThenFirstSoundThenRevealThenMovesOn()
         {
             Start();
 
             _session.HandleTranscript("tulip");
             Assert.AreEqual(_flowers[0].guessAcknowledgementLine + " " + _flowers[0].hintLine, _host.Last);
             _session.HandleTranscript("daisy");
+            Assert.AreEqual(_flowers[0].guessAcknowledgementLine + " " + _flowers[0].eitherOrLine, _host.Last);
+            _session.HandleTranscript("lavender");
+            Assert.AreEqual(_flowers[0].guessAcknowledgementLine + " " + _flowers[0].firstSoundLine, _host.Last);
+            _session.HandleTranscript("lily");
             Assert.AreEqual(_flowers[0].revealLine, _host.Last);
             FinishFeedback();
             Assert.AreEqual(ActivityLines.NextFlower, _host.Last);
@@ -519,7 +523,28 @@ namespace NeuroCompanion.Activities.Flower.Tests
         {
             _session.HandleTranscript("tulip");
             _session.HandleTranscript("daisy");
-            CollectionAssert.AreEqual(new[] { "pink_rose:revealed:2:nohint" }, _host.Results);
+            _session.HandleTranscript("lily");
+            _session.HandleTranscript("orchid");
+            CollectionAssert.AreEqual(new[] { "pink_rose:revealed:4:nohint" }, _host.Results);
+        }
+
+        [Test]
+        public void EverySubjectHasAFirstSoundThatDoesNotSayTheName()
+        {
+            foreach (FlowerTourStop stop in FlowerTour.Create())
+                AssertFirstSound(stop.flower);
+            foreach (FlowerTourStop stop in BirdTour.Create())
+                AssertFirstSound(stop.flower);
+        }
+
+        private static void AssertFirstSound(FlowerDefinition f)
+        {
+            Assert.IsNotEmpty(f.firstSoundLine, f.id);
+            StringAssert.StartsWith("Here's a little help. It starts with", f.firstSoundLine);
+            string spoken = " " + AnswerEvaluator.Normalize(f.firstSoundLine) + " ";
+            foreach (string answer in f.acceptedAnswers)
+                if (!answer.Contains(" "))
+                    StringAssert.DoesNotContain(" " + AnswerEvaluator.Normalize(answer) + " ", spoken, f.id);
         }
 
         [Test]

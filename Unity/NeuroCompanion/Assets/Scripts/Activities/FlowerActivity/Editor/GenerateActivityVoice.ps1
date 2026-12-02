@@ -28,7 +28,11 @@ foreach ($line in $manifest.lines) {
     $stream.Open($path, 3, $false)    # 3 = create for writing
     try {
         $voice.AudioOutputStream = $stream
-        [void]$voice.Speak($line.text)
+        # "speak" (optional) is a phonetic version, e.g. "roe... roe..." for "Ro... Ro...".
+        $spoken = if ($line.speak) { $line.speak } else { $line.text }
+        # "rate" (optional): negative is slower, used for the calm, slow repeats.
+        $voice.Rate = if ($null -ne $line.rate) { [int]$line.rate } else { 0 }
+        [void]$voice.Speak($spoken)
     }
     finally {
         $stream.Close()

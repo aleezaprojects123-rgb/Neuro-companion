@@ -16,6 +16,7 @@ namespace NeuroCompanion.Backend
         private const string PrefKeyUserRole = "nc_user_role";
         private const string PrefKeyUserEmail = "nc_user_email";
         private const string PrefKeyUserName = "nc_user_name";
+        private const string PrefKeyPatient = "nc_user_patient";
 
         public static AuthManager Instance { get; private set; }
 
@@ -54,7 +55,8 @@ namespace NeuroCompanion.Backend
                     user_id = PlayerPrefs.GetString(PrefKeyUserId, string.Empty),
                     email = PlayerPrefs.GetString(PrefKeyUserEmail, string.Empty),
                     full_name = PlayerPrefs.GetString(PrefKeyUserName, string.Empty),
-                    role = PlayerPrefs.GetString(PrefKeyUserRole, "caregiver")
+                    role = PlayerPrefs.GetString(PrefKeyUserRole, "caregiver"),
+                    patient_association = PlayerPrefs.GetString(PrefKeyPatient, string.Empty)
                 };
                 Debug.Log($"[AuthManager] Restored cached session for {CurrentProfile.email} ({CurrentProfile.role})");
             }
@@ -72,6 +74,7 @@ namespace NeuroCompanion.Backend
                 PlayerPrefs.SetString(PrefKeyUserEmail, profile.email ?? string.Empty);
                 PlayerPrefs.SetString(PrefKeyUserName, profile.full_name ?? string.Empty);
                 PlayerPrefs.SetString(PrefKeyUserRole, profile.role ?? "caregiver");
+                PlayerPrefs.SetString(PrefKeyPatient, profile.patient_association ?? string.Empty);
             }
             PlayerPrefs.Save();
 
@@ -89,6 +92,7 @@ namespace NeuroCompanion.Backend
             PlayerPrefs.DeleteKey(PrefKeyUserEmail);
             PlayerPrefs.DeleteKey(PrefKeyUserName);
             PlayerPrefs.DeleteKey(PrefKeyUserRole);
+            PlayerPrefs.DeleteKey(PrefKeyPatient);
             PlayerPrefs.Save();
 
             Debug.Log("[AuthManager] User logged out, session cleared.");

@@ -32,6 +32,12 @@ namespace NeuroCompanion.Activities.Flower
         /// <summary>Clue. Must never contain the flower's name.</summary>
         public string hintLine;
 
+        /// <summary>Easier question: the name and one other, e.g. "Is it a tulip... or a rose?".</summary>
+        public string eitherOrLine;
+
+        /// <summary>Stronger help: the first sound of the name, e.g. "It starts with Ro... Ro...".</summary>
+        public string firstSoundLine;
+
         /// <summary>Said when the patient answers correctly.</summary>
         public string correctLine;
 
@@ -69,8 +75,10 @@ namespace NeuroCompanion.Activities.Flower
                 questionLine = "Can you tell me what this flower is?",
                 guessAcknowledgementLine = "That's a lovely guess.",
                 hintLine = "Let's look at it together. It has soft pink petals, layered one inside another. People often give these flowers to someone they love. Can you remember its name?",
+                eitherOrLine = "Let me make it easier. Is it a tulip... or a rose?",
+                firstSoundLine = "Here's a little help. It starts with Ro... Ro...",
                 correctLine = "Yes, that's right! It's a pink rose. Well done! Look at those lovely soft petals.",
-                revealLine = "That's alright! This flower is called a pink rose. It has soft pink petals, layered one inside another. We can enjoy looking at it together.",
+                revealLine = "That's alright. Let's say it together... Rose! Lovely. A pink rose, with soft petals layered one inside another.",
                 clarifyLine = "Take all the time you need. Which flower do you think this is?"
             };
         }
@@ -95,8 +103,10 @@ namespace NeuroCompanion.Activities.Flower
                 questionLine = "Can you tell me what this flower is?",
                 guessAcknowledgementLine = "That's a lovely guess.",
                 hintLine = "Let's look at it together. It has tall stems covered in tiny purple flowers, and it has a soft, calming scent. People often keep it in little bags to help them sleep. Can you remember its name?",
+                eitherOrLine = "Let me make it easier. Is it lavender... or a sunflower?",
+                firstSoundLine = "Here's a little help. It starts with La... La...",
                 correctLine = "Yes, that's right! It's lavender. Well done! Look at all those tiny purple flowers.",
-                revealLine = "That's alright! This flower is called lavender. It has tiny purple flowers and a soft, calming scent. We can enjoy looking at it together.",
+                revealLine = "That's alright. Let's say it together... Lavender! Lovely. Tiny purple flowers with a soft, calming scent.",
                 clarifyLine = "Take all the time you need. Which flower do you think this is?"
             };
         }
@@ -123,8 +133,10 @@ namespace NeuroCompanion.Activities.Flower
                 questionLine = "Can you tell me what this flower is?",
                 guessAcknowledgementLine = "That's a lovely guess.",
                 hintLine = "Let's look at it together. It has bright orange and golden yellow petals, ruffled like a little pompom. Gardeners often plant it to keep pests away. Can you remember its name?",
+                eitherOrLine = "Let me make it easier. Is it a marigold... or a tulip?",
+                firstSoundLine = "Here's a little help. It starts with Ma... Ma...",
                 correctLine = "Yes, that's right! It's a marigold. Well done! Look at that bright orange colour.",
-                revealLine = "That's alright! This flower is called a marigold. It has bright orange and golden yellow petals. We can enjoy looking at it together.",
+                revealLine = "That's alright. Let's say it together... Marigold! Lovely. Bright orange and golden yellow petals.",
                 clarifyLine = "Take all the time you need. Which flower do you think this is?"
             };
         }
@@ -146,8 +158,10 @@ namespace NeuroCompanion.Activities.Flower
                 questionLine = BirdQuestion,
                 guessAcknowledgementLine = "That's a lovely guess.",
                 hintLine = "Let's look at it together. It has a long neck, webbed feet, and it often honks loudly near ponds and farms. Can you remember its name?",
+                eitherOrLine = "Let me make it easier. Is it a goose... or a robin?",
+                firstSoundLine = "Here's a little help. It starts with Goo... Goo...",
                 correctLine = "Yes, that's right! It's a goose. Well done! Look how calmly it's resting on the grass.",
-                revealLine = "That's alright! This bird is called a goose. It has a long neck and webbed feet, and it likes to honk. We can enjoy watching it together.",
+                revealLine = "That's alright. Let's say it together... Goose! Lovely. A long neck, webbed feet, and a loud honk.",
                 clarifyLine = BirdClarify
             };
         }
@@ -164,8 +178,10 @@ namespace NeuroCompanion.Activities.Flower
                 questionLine = BirdQuestion,
                 guessAcknowledgementLine = "That's a lovely guess.",
                 hintLine = "Let's look at it together. It has a shining blue neck, and a long tail with eye-shaped patterns that it opens up like a big fan. Can you remember its name?",
+                eitherOrLine = "Let me make it easier. Is it a pigeon... or a peacock?",
+                firstSoundLine = "Here's a little help. It starts with Pea... Pea...",
                 correctLine = "Yes, that's right! It's a peacock. Well done! Watch for when it opens its beautiful tail.",
-                revealLine = "That's alright! This bird is called a peacock. It has a shining blue neck and opens its long tail like a fan. We can enjoy watching it together.",
+                revealLine = "That's alright. Let's say it together... Peacock! Lovely. A shining blue neck, and a tail that opens like a fan.",
                 clarifyLine = BirdClarify
             };
         }
@@ -186,8 +202,10 @@ namespace NeuroCompanion.Activities.Flower
                 questionLine = BirdQuestion,
                 guessAcknowledgementLine = "That's a lovely guess.",
                 hintLine = "Let's look at it together. It has bright blue and white feathers and a curved little beak, and some of these birds can even copy words people say. Can you remember its name?",
+                eitherOrLine = "Let me make it easier. Is it a parrot... or a crow?",
+                firstSoundLine = "Here's a little help. It starts with Pa... Pa...",
                 correctLine = "Yes, that's right! It's a parrot. Well done! Maybe it will say hello to us.",
-                revealLine = "That's alright! This bird is called a parrot. It has bright blue and white feathers, and it can copy words people say. We can enjoy watching it together.",
+                revealLine = "That's alright. Let's say it together... Parrot! Lovely. Bright feathers, and it can copy words people say.",
                 clarifyLine = BirdClarify
             };
         }
@@ -214,8 +232,10 @@ namespace NeuroCompanion.Activities.Flower
                 questionLine = "Can you tell me what this flower is?",
                 guessAcknowledgementLine = "That's a lovely guess.",
                 hintLine = "Let's look at it together. It has white petals and a yellow center. Can you remember its name?",
+                eitherOrLine = "Let me make it easier. Is it a lily... or a daisy?",
+                firstSoundLine = "Here's a little help. It starts with Day... Day...",
                 correctLine = "Yes, that's right! It's a daisy. Well done! Look at those lovely petals.",
-                revealLine = "That's alright! This flower is called a daisy. Daisies have lovely white petals and a yellow center. We can enjoy looking at it together.",
+                revealLine = "That's alright. Let's say it together... Daisy! Lovely. White petals around a sunny yellow center.",
                 clarifyLine = "Take all the time you need. Which flower do you think this is?"
             };
         }

@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 
 MIGRATION_VERSION = "v3_extended"
 
-DB_PATH = os.path.join(
+DB_PATH = os.environ.get("NEUROCOMPANION_DB_PATH") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "data",
     "neurocompanion.db",

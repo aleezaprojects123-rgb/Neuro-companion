@@ -30,6 +30,7 @@ namespace NeuroCompanion.Activities.Flower
         private FlowerActivitySession _session;
         private ActivityVoiceLibrary _voice;
         private FlowerCameraController _view;
+        private SubjectGlow _glow;
 
         private CarlVoiceListener _listener;
         private CarlDialogueController _dialogue;
@@ -60,6 +61,7 @@ namespace NeuroCompanion.Activities.Flower
 
             _voice = ActivityVoiceLibrary.Load();
             _view = gameObject.AddComponent<FlowerCameraController>();
+            _glow = gameObject.AddComponent<SubjectGlow>();
             _session = new FlowerActivitySession(this, _flowers, _birds);
 
             if (!_voice.Covers(_flowers, _birds))
@@ -84,6 +86,7 @@ namespace NeuroCompanion.Activities.Flower
 
             _session.Update();
             ActivityInProgress = _session.Phase != ActivityPhase.Inactive;
+            UpdateGlow();
             UpdateAssistance();
         }
 
@@ -231,6 +234,22 @@ namespace NeuroCompanion.Activities.Flower
             // the decision for the caregiver; it is logged here but not acted on twice.
             _lastAssistAt = Time.time;
             SendAssistance(report, apply: false);
+        }
+
+        // Glow on the flower or bird while Carl asks about it and waits for the answer.
+        private void UpdateGlow()
+        {
+            bool asking = _session.Phase == ActivityPhase.Asking && !_session.IsPaused &&
+                          _session.FlowerIndex >= 0 && _session.FlowerIndex < _tour.Length;
+            if (asking)
+            {
+                FlowerTourStop stop = _tour[_session.FlowerIndex];
+                _glow.Show(stop.subjectPosition, stop.glowRange);
+            }
+            else
+            {
+                _glow.Hide();
+            }
         }
 
         private void UpdateAssistance()

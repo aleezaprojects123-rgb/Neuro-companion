@@ -32,6 +32,8 @@ namespace NeuroCompanion.Activities.Flower
                     route = Leg(new Vector3[0], 8.20f, -17.47f, 150f, new Vector3[0]),
                     cameraPosition = new Vector3(11.26f, 1.4f, -19.09f),
                     cameraTarget = new Vector3(8.75f, 0.52f, -18.42f),
+                    subjectPosition = new Vector3(9.20f, 0.30f, -19.20f),
+                    glowRange = 1.6f,
                     glideCamera = true
                 },
                 new FlowerTourStop
@@ -40,6 +42,8 @@ namespace NeuroCompanion.Activities.Flower
                     route = Leg(Points(13.4f, -19.2f, 15.0f, -18.8f), 15.72f, -17.60f, 285f, Points(12.6f, -21.2f)),
                     cameraPosition = new Vector3(11.82f, 1.4f, -18.82f),
                     cameraTarget = new Vector3(14.50f, 0.62f, -17.27f),
+                    subjectPosition = new Vector3(13.50f, 0.60f, -17.00f),
+                    glowRange = 2.2f,
                     glideCamera = true
                 },
                 new FlowerTourStop
@@ -51,6 +55,8 @@ namespace NeuroCompanion.Activities.Flower
                         Points(12.8f, -12.6f, 5.0f, -23.0f)),
                     cameraPosition = new Vector3(15.09f, 1.4f, -15.91f),
                     cameraTarget = new Vector3(14.42f, 0.98f, -13.40f),
+                    subjectPosition = new Vector3(14.15f, 1.15f, -14.40f),
+                    glowRange = 1.2f,
                     glideCamera = true
                 }
             };

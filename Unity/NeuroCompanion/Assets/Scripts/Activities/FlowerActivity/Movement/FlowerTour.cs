@@ -19,6 +19,12 @@ namespace NeuroCompanion.Activities.Flower
         public Vector3 cameraPosition;
         public Vector3 cameraTarget;
 
+        /// <summary>Centre of the flower or bird, where the gentle glow appears.</summary>
+        public Vector3 subjectPosition;
+
+        /// <summary>How far the glow reaches (bigger subjects need more).</summary>
+        public float glowRange = 1.2f;
+
         /// <summary>False when the camera would pass through plants on its way here, so it cuts instead.</summary>
         public bool glideCamera;
     }
@@ -42,6 +48,7 @@ namespace NeuroCompanion.Activities.Flower
                     route = rose,
                     cameraPosition = new Vector3(1.9f, 1.4f, -17.2f),
                     cameraTarget = new Vector3(4.15f, 0.6f, -14.65f),
+                    subjectPosition = new Vector3(3.50f, 0.20f, -14.00f),
                     glideCamera = true
                 },
                 new FlowerTourStop
@@ -50,6 +57,7 @@ namespace NeuroCompanion.Activities.Flower
                     route = Leg(new Vector3[0], 14.37f, -7.80f, 120f, new Vector3[0]),
                     cameraPosition = new Vector3(15.99f, 1.4f, -10.86f),
                     cameraTarget = new Vector3(15.32f, 0.55f, -8.35f),
+                    subjectPosition = new Vector3(16.10f, 0.25f, -8.80f),
                     glideCamera = true
                 },
                 new FlowerTourStop
@@ -61,6 +69,7 @@ namespace NeuroCompanion.Activities.Flower
                         Points(25.8f, -17.4f, 18.4f, -24.8f, 14.4f, -24.2f, 12.6f, -22.6f, 11.6f, -22.4f)),
                     cameraPosition = new Vector3(26.48f, 1.4f, -6.33f),
                     cameraTarget = new Vector3(25.81f, 0.55f, -8.85f),
+                    subjectPosition = new Vector3(25.50f, 0.25f, -8.00f),
                     glideCamera = false
                 },
                 new FlowerTourStop
@@ -69,6 +78,7 @@ namespace NeuroCompanion.Activities.Flower
                     route = Leg(Points(26.4f, -7.0f), 20.88f, 9.32f, 340f, Points(15.2f, 2.2f)),
                     cameraPosition = new Vector3(21.81f, 1.4f, 12.61f),
                     cameraTarget = new Vector3(20.51f, 0.55f, 10.35f),
+                    subjectPosition = new Vector3(20.20f, 0.22f, 11.20f),
                     glideCamera = true
                 }
             };

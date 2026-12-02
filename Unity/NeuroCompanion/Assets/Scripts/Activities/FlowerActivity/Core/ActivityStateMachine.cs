@@ -22,6 +22,8 @@ namespace NeuroCompanion.Activities.Flower
         Question,
         Correct,
         Hint,
+        EitherOr,
+        FirstSound,
         Reveal,
         Clarify
     }
@@ -42,8 +44,17 @@ namespace NeuroCompanion.Activities.Flower
 
     public class ActivityStateMachine
     {
-        /// <summary>The flower is revealed on this incorrect attempt.</summary>
-        public const int MaxIncorrectAttempts = 2;
+        /// <summary>
+        /// On this incorrect attempt Carl says the name together with the patient. Before
+        /// that, each wrong answer gives the next help: the clue, an either/or question,
+        /// then the first sound of the name.
+        /// </summary>
+        public const int MaxIncorrectAttempts = 4;
+
+        // 0 = no help yet, 1 = clue, 2 = either/or, 3 = first sound.
+        private int _helpLevel;
+
+        public int HelpLevel => _helpLevel;
 
         private readonly FlowerDefinition _flower;
 
@@ -72,9 +83,8 @@ namespace NeuroCompanion.Activities.Flower
                 case AnswerOutcome.Incorrect:
                     IncorrectAttempts++;
                     if (IncorrectAttempts >= MaxIncorrectAttempts) return Reveal();
-                    return new ActivityResponse(
-                        ResponseType.Hint,
-                        _flower.guessAcknowledgementLine + " " + _flower.hintLine);
+                    ActivityResponse help = NextHelp();
+                    return new ActivityResponse(help.Type, _flower.guessAcknowledgementLine + " " + help.Line);
 
                 case AnswerOutcome.Unclear:
                     return new ActivityResponse(ResponseType.Clarify, _flower.clarifyLine);
@@ -91,9 +101,39 @@ namespace NeuroCompanion.Activities.Flower
             return Nothing();
         }
 
+        /// <summary>The clue the first time, then the first sound of the name.</summary>
         public ActivityResponse RequestHint()
         {
-            return IsFinished ? Nothing() : new ActivityResponse(ResponseType.Hint, _flower.hintLine);
+            return IsFinished ? Nothing() : NextHelp();
+        }
+
+        private ActivityResponse NextHelp()
+        {
+            if (_helpLevel == 0)
+            {
+                _helpLevel = 1;
+                return new ActivityResponse(ResponseType.Hint, _flower.hintLine);
+            }
+            if (_helpLevel == 1 && !string.IsNullOrEmpty(_flower.eitherOrLine))
+            {
+                _helpLevel = 2;
+                return new ActivityResponse(ResponseType.EitherOr, _flower.eitherOrLine);
+            }
+            if (!string.IsNullOrEmpty(_flower.firstSoundLine))
+            {
+                _helpLevel = 3;
+                return new ActivityResponse(ResponseType.FirstSound, _flower.firstSoundLine);
+            }
+            return new ActivityResponse(ResponseType.Hint, _flower.hintLine);
+        }
+
+        /// <summary>Jumps straight to the either/or question (assistance strategy AS02).</summary>
+        public ActivityResponse RequestEitherOr()
+        {
+            if (IsFinished) return Nothing();
+            if (string.IsNullOrEmpty(_flower.eitherOrLine)) return NextHelp();
+            _helpLevel = Math.Max(_helpLevel, 2);
+            return new ActivityResponse(ResponseType.EitherOr, _flower.eitherOrLine);
         }
 
         public ActivityResponse RequestAnswer()

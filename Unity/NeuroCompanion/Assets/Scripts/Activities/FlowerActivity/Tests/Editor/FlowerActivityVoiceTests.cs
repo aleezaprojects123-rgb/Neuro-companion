@@ -364,7 +364,7 @@ namespace NeuroCompanion.Activities.Flower.Tests
         }
 
         [Test]
-        public void FirstWrongGivesClueSecondReveals()
+        public void WrongAnswersClimbTheHelpLadder()
         {
             GoToQuestion();
 
@@ -372,9 +372,28 @@ namespace NeuroCompanion.Activities.Flower.Tests
             Assert.AreEqual(_rose.guessAcknowledgementLine + " " + _rose.hintLine, _host.Last);
             Assert.AreEqual(1, _session.IncorrectAttempts);
 
+            _session.HandleTranscript("lavender");
+            Assert.AreEqual(_rose.guessAcknowledgementLine + " " + _rose.eitherOrLine, _host.Last);
+
             _session.HandleTranscript("tulip");
+            Assert.AreEqual(_rose.guessAcknowledgementLine + " " + _rose.firstSoundLine, _host.Last);
+            Assert.AreEqual(ActivityPhase.Asking, _session.Phase);
+
+            _session.HandleTranscript("lily");
             Assert.AreEqual(_rose.revealLine, _host.Last);
             Assert.AreEqual(ActivityPhase.Feedback, _session.Phase);
+        }
+
+        [Test]
+        public void CorrectAnswerAfterEitherOrIsPraised()
+        {
+            GoToQuestion();
+            _session.HandleTranscript("daisy");
+            _session.HandleTranscript("lavender");
+            Assert.AreEqual(_rose.guessAcknowledgementLine + " " + _rose.eitherOrLine, _host.Last);
+
+            _session.HandleTranscript("a rose");
+            Assert.AreEqual(_rose.correctLine, _host.Last);
         }
 
         [TestCase("")]
@@ -414,6 +433,10 @@ namespace NeuroCompanion.Activities.Flower.Tests
 
             _session.HandleTranscript("Give me a hint");
             Assert.AreEqual(_rose.hintLine, _host.Last);
+            _session.HandleTranscript("Give me another hint");
+            Assert.AreEqual(_rose.eitherOrLine, _host.Last);
+            _session.HandleTranscript("Give me another hint");
+            Assert.AreEqual(_rose.firstSoundLine, _host.Last);
             _session.HandleTranscript("Repeat the question");
             Assert.AreEqual(_rose.questionLine, _host.Last);
             _session.HandleTranscript("Tell me the answer");
