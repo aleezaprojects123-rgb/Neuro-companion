@@ -53,6 +53,10 @@
       "text": "Of course. We can do it another time."
     },
     {
+      "name": "offer_rest",
+      "text": "Would you like a little rest? Just say pause, or carry on whenever you're ready."
+    },
+    {
       "name": "birds_start",
       "text": "Lovely. Let's go and see some of the birds in our garden."
     },

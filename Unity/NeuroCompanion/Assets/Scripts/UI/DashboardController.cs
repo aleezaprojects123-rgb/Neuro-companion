@@ -381,7 +381,9 @@ namespace NeuroCompanion.Backend
                 return;
             }
 
-            SetSubtitle($"Flowers and birds named with Carl: {progress.named_correctly} of {progress.flowers_answered}  ·  100 = first try, 75 = after a clue, 0 = revealed");
+            string scoreLine = $"Flowers and birds named with Carl: {progress.named_correctly} of {progress.flowers_answered}  ·  100 = first try, 75 = after a clue, 0 = revealed";
+            SetSubtitle(scoreLine);
+            ShowAssistance(weekly, scoreLine);
 
             int n = progress.buckets.Length;
             var labels = new string[n];
@@ -404,6 +406,30 @@ namespace NeuroCompanion.Backend
                 _sessionsMetricText.text  = $"{progress.flowers_answered} answered";
                 _sessionsMetricText.color = Forest;
             }
+        }
+
+        // Adds the help Carl gave (decided by the AS01-AS10 assistance runtime) under the scores.
+        private void ShowAssistance(bool weekly, string firstLine)
+        {
+            if (!isActiveAndEnabled) return;
+            int request = _chartRequest;
+            StartCoroutine(NeuroCompanion.Activities.Flower.AssistanceClient.LoadSummary(_patientId, weekly, summary =>
+            {
+                if (request != _chartRequest || this == null || summary == null) return;
+                string help;
+                if (summary.given.Count == 0)
+                {
+                    help = "Help from Carl: none needed";
+                }
+                else
+                {
+                    var parts = new List<string>();
+                    foreach (var pair in summary.given)
+                        parts.Add($"{NeuroCompanion.Activities.Flower.AssistanceClient.FriendlyName(pair.Key)} ×{pair.Value}");
+                    help = "Help from Carl: " + string.Join("  ·  ", parts);
+                }
+                SetSubtitle(firstLine + System.Environment.NewLine + help);
+            }));
         }
 
         private void SetSubtitle(string text)

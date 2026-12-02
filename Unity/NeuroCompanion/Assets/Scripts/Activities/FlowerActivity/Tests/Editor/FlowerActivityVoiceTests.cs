@@ -244,6 +244,8 @@ namespace NeuroCompanion.Activities.Flower.Tests
         public void CameraFollowCarl() { }
         public void CameraFrameFlower(int index) { Framed = true; FramedIndex = index; }
         public readonly List<TourKind> Tours = new List<TourKind>();
+        public readonly List<AssistanceReport> Assistance = new List<AssistanceReport>();
+        public void ReportAssistance(AssistanceReport report) { Assistance.Add(report); }
         public void SelectTour(TourKind tour) { Tours.Add(tour); }
         public void CameraRestore() { CameraRestores++; }
         public readonly List<string> Results = new List<string>();

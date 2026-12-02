@@ -18,7 +18,7 @@ from main import app
 
 class FlowerActivityResultsTests(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
+        self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self._old_path = results.DB_PATH
         results.DB_PATH = os.path.join(self._tmp.name, "test.db")
         self.client = TestClient(app)
@@ -75,6 +75,28 @@ class FlowerActivityResultsTests(unittest.TestCase):
     def test_patients_are_kept_apart(self):
         self.post("correct", patient="a")
         self.assertIsNone(self.progress(patient="b")["overall_score"])
+
+    def test_assistance_summary_counts_approved_actions(self):
+        import sqlite3
+        empty = self.client.get("/api/v1/activity/assistance-summary", params={"patient_id": "p_test"}).json()
+        self.assertEqual(empty["decisions"], 0)
+        from ml.assistance.persistence import AssistanceDecisionRepository
+        repo = AssistanceDecisionRepository(results.DB_PATH)  # creates the decisions table in the test database
+        del repo
+        import gc; gc.collect()
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc).isoformat()
+        conn = sqlite3.connect(results.DB_PATH)
+        with conn:
+            for i, (strategy, act) in enumerate([("AS01_REPEAT_INSTRUCTION", 1), ("AS01_REPEAT_INSTRUCTION", 1), ("AS08_BREAK_PAUSE", 1), (None, 0)]):
+                conn.execute("INSERT INTO assistance_runtime_decisions (decision_id, request_id, patient_id, session_id, runtime_status, "
+                             "decision_status, selected_strategy_id, decision_reason, policy_rules_applied, caregiver_control_applied, "
+                             "patient_choice_required, patient_choice_status, requires_carl_action, created_at) "
+                             "VALUES (?, 'r', 'p_test', 's', 'X', 'X', ?, 'x', '[]', 0, 0, 'x', ?, ?)", (f"d{i}", strategy, act, now))
+        conn.close()
+        data = self.client.get("/api/v1/activity/assistance-summary", params={"patient_id": "p_test"}).json()
+        self.assertEqual(data["decisions"], 4)
+        self.assertEqual(data["assistance_given"], {"AS01_REPEAT_INSTRUCTION": 2, "AS08_BREAK_PAUSE": 1})
 
     def test_invalid_input_is_rejected(self):
         self.assertEqual(self.post("guessed").status_code, 422)

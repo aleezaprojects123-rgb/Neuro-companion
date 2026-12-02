@@ -4,6 +4,7 @@ activity_results.py - Flower activity results and progress (NeuroCompanion)
 Endpoints:
     POST /api/v1/activity/flower-results   - record the outcome for one flower
     GET  /api/v1/activity/flower-progress  - weekly or monthly scores for a patient
+    GET  /api/v1/activity/assistance-summary - assistance strategies approved for a patient
 
 Each flower the patient is asked about gets one result. Scores reflect what the
 patient actually did:
@@ -180,3 +181,39 @@ async def flower_progress(
         patient_id=patient_id.strip(), period=period, buckets=buckets,
         overall_score=overall, flowers_answered=answered, named_correctly=correct,
     )
+
+
+# ---------------------------------------------------------------------------
+# Assistance given during activities (read-only summary for the caregiver dashboard)
+# ---------------------------------------------------------------------------
+
+class AssistanceSummaryResponse(BaseModel):
+    patient_id: str
+    period: str
+    decisions: int = Field(..., description="Assistance evaluations made in the period")
+    assistance_given: dict = Field(..., description="Count of approved Carl actions by strategy id (AS01-AS10)")
+
+
+@activity_router.get("/assistance-summary", response_model=AssistanceSummaryResponse)
+async def assistance_summary(
+    patient_id: str = Query(..., min_length=1, max_length=100),
+    period: Literal["weekly", "monthly"] = "weekly",
+) -> AssistanceSummaryResponse:
+    """Counts the assistance strategies the runtime approved for this patient (last 7 or 28 days)."""
+    since = datetime.now(timezone.utc) - timedelta(days=7 if period == "weekly" else 28)
+    given: dict = {}
+    decisions = 0
+    with _connect() as conn:
+        try:
+            rows = conn.execute(
+                "SELECT selected_strategy_id, requires_carl_action FROM assistance_runtime_decisions "
+                "WHERE patient_id = ? AND created_at >= ?",
+                (patient_id.strip(), since.isoformat()),
+            ).fetchall()
+        except sqlite3.OperationalError:
+            rows = []  # no assistance has been evaluated yet
+    for r in rows:
+        decisions += 1
+        if r["requires_carl_action"] and r["selected_strategy_id"]:
+            given[r["selected_strategy_id"]] = given.get(r["selected_strategy_id"], 0) + 1
+    return AssistanceSummaryResponse(patient_id=patient_id.strip(), period=period, decisions=decisions, assistance_given=given)

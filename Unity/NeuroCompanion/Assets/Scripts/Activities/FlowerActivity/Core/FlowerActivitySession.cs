@@ -29,6 +29,9 @@ namespace NeuroCompanion.Activities.Flower
         public const string ChooseAgain = "Would you like to see the flowers, or the birds?";
         public const string ChoiceDeclined = "Of course. We can do it another time.";
 
+        // Said when the assistance runtime approves an optional break (AS08).
+        public const string OfferRest = "Would you like a little rest? Just say pause, or carry on whenever you're ready.";
+
         public static IEnumerable<string> All(FlowerDefinition flower)
         {
             return All(new[] { flower });
@@ -61,6 +64,7 @@ namespace NeuroCompanion.Activities.Flower
             yield return Finished;
             yield return NextFlower;
             yield return SkipToNext;
+            yield return OfferRest;
             foreach (FlowerDefinition flower in flowers)
             {
                 foreach (string line in FlowerLines(flower)) yield return line;
@@ -76,6 +80,29 @@ namespace NeuroCompanion.Activities.Flower
             yield return flower.revealLine;
             yield return flower.clarifyLine;
         }
+    }
+
+    /// <summary>What led to an assistance evaluation.</summary>
+    public enum AssistanceTrigger
+    {
+        HelpRequested,
+        RepeatRequested,
+        PauseRequested,
+        Hesitation
+    }
+
+    /// <summary>Counts sent to the assistance runtime. Never includes what the patient said.</summary>
+    public struct AssistanceReport
+    {
+        public AssistanceTrigger Trigger;
+        public TourKind Tour;
+        public string SubjectId;
+        public int Step;
+        public int TotalSteps;
+        public int StepErrors;
+        public int ConsecutiveErrors;
+        public int SessionErrors;
+        public int QuestionId;
     }
 
     public enum TourKind
@@ -161,6 +188,9 @@ namespace NeuroCompanion.Activities.Flower
         /// </summary>
         void RecordResult(FlowerDefinition flower, string outcome, int incorrectAttempts, bool hintRequested);
 
+        /// <summary>Asks the assistance runtime about something the patient asked for.</summary>
+        void ReportAssistance(AssistanceReport report);
+
         /// <summary>Exit or failure: release everything at once without moving Carl.</summary>
         void CancelImmediately();
     }
@@ -186,6 +216,14 @@ namespace NeuroCompanion.Activities.Flower
         private ActivityStateMachine _question;
         private bool _hintRequested;
         private int _unclearInARow;
+        private int _sessionErrors;
+        private int _consecutiveErrors;
+
+        /// <summary>Changes every time Carl asks a new question, so late decisions can be ignored.</summary>
+        public int QuestionId { get; private set; }
+
+        /// <summary>True while a question is waiting for the patient's answer.</summary>
+        public bool AwaitingAnswer => Phase == ActivityPhase.Asking && !IsPaused && _question != null && !_question.IsFinished;
 
         /// <summary>After this many unclear replies in a row, Carl offers the clue instead of asking again.</summary>
         public const int UnclearRepliesBeforeClue = 2;
@@ -289,6 +327,7 @@ namespace NeuroCompanion.Activities.Flower
 
             if (command == ActivityCommand.Pause)
             {
+                _host.ReportAssistance(BuildReport(AssistanceTrigger.PauseRequested));
                 IsPaused = true;
                 _host.SetWalkPaused(true);
                 _host.Say(ActivityLines.Pause);
@@ -314,12 +353,16 @@ namespace NeuroCompanion.Activities.Flower
             {
                 case ActivityCommand.Hint:
                     _hintRequested = true;
+                    _host.ReportAssistance(BuildReport(AssistanceTrigger.HelpRequested));
                     Respond(_question.RequestHint());
                     break;
                 case ActivityCommand.Answer:
                     Respond(_question.RequestAnswer());
                     break;
                 case ActivityCommand.Repeat:
+                    _host.ReportAssistance(BuildReport(AssistanceTrigger.RepeatRequested));
+                    Respond(_question.RepeatQuestion());
+                    break;
                 case ActivityCommand.Resume:
                     Respond(_question.RepeatQuestion());
                     break;
@@ -345,7 +388,10 @@ namespace NeuroCompanion.Activities.Flower
                         break;
                     }
                     _unclearInARow = 0;
+                    int before = _question.IncorrectAttempts;
                     Respond(_question.SubmitAnswer(transcript));
+                    if (_question.IncorrectAttempts > before) { _sessionErrors++; _consecutiveErrors++; }
+                    else if (_question.State == QuestionState.AnsweredCorrectly) _consecutiveErrors = 0;
                     break;
             }
             return true;
@@ -392,6 +438,7 @@ namespace NeuroCompanion.Activities.Flower
                         _question = new ActivityStateMachine(Flower);
                         _hintRequested = false;
                         _unclearInARow = 0;
+                        QuestionId++;
                         Phase = ActivityPhase.Asking;
                         _host.Say(Flower.questionLine);
                     }
@@ -439,9 +486,57 @@ namespace NeuroCompanion.Activities.Flower
             _host.CameraFollowCarl();
         }
 
+        /// <summary>Counts for the assistance runtime about the current question.</summary>
+        public AssistanceReport BuildReport(AssistanceTrigger trigger)
+        {
+            return new AssistanceReport
+            {
+                Trigger = trigger,
+                Tour = Tour,
+                SubjectId = _flowers != null && _index < _flowers.Length ? Flower.id : "",
+                Step = _index + 1,
+                TotalSteps = _flowers?.Length ?? 1,
+                StepErrors = _question?.IncorrectAttempts ?? 0,
+                ConsecutiveErrors = _consecutiveErrors,
+                SessionErrors = _sessionErrors,
+                QuestionId = QuestionId
+            };
+        }
+
+        /// <summary>
+        /// Carries out a strategy the assistance runtime approved, using lines Carl already
+        /// has. Ignored if the question has moved on. Returns what Carl did, or null.
+        /// Assistance never counts as a wrong answer.
+        /// </summary>
+        public string ApplyAssistance(string strategyId, int questionId)
+        {
+            if (!AwaitingAnswer || questionId != QuestionId || string.IsNullOrEmpty(strategyId)) return null;
+
+            if (strategyId.StartsWith("AS01") || strategyId.StartsWith("AS02") || strategyId.StartsWith("AS06"))
+            {
+                _host.Say(Flower.clarifyLine);                 // a gentle, simpler re-ask
+                return "repeated the question gently";
+            }
+            if (strategyId.StartsWith("AS03") || strategyId.StartsWith("AS04") ||
+                strategyId.StartsWith("AS05") || strategyId.StartsWith("AS09"))
+            {
+                _hintRequested = true;
+                Respond(_question.RequestHint());
+                return "gave the clue";
+            }
+            if (strategyId.StartsWith("AS08"))
+            {
+                _host.Say(ActivityLines.OfferRest);            // an offer only; nothing is paused
+                return "offered a rest";
+            }
+            return null;                                       // AS07 extra time, AS10 independent
+        }
+
         private void Begin(TourKind tour)
         {
             Reset();
+            _sessionErrors = 0;
+            _consecutiveErrors = 0;
             Tour = tour;
             _flowers = _tours[(int)tour];
             _lines = tour == TourKind.Birds ? TourLines.Birds : TourLines.Flowers;

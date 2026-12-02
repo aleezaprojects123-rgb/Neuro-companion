@@ -40,6 +40,16 @@ namespace NeuroCompanion.Activities.Flower
         private float _speechStartBy;
         private float _nextSearch;
 
+        // ---- Assistance runtime (AS01-AS10) ----
+        [Tooltip("Seconds of quiet at a question before the assistance runtime is asked whether to help.")]
+        public float hesitationSeconds = 30f;
+        private string _assistSessionId;
+        private float _tourStartedAt;
+        private float _lastActivityAt;      // last time anyone spoke
+        private float _lastAssistAt = -1f;  // last time Carl gave any help
+        private int _hesitationAskedFor = -1;
+        private bool _wasInProgress;
+
         private void Awake()
         {
             _flowerTour = FlowerTour.Create();
@@ -74,6 +84,7 @@ namespace NeuroCompanion.Activities.Flower
 
             _session.Update();
             ActivityInProgress = _session.Phase != ActivityPhase.Inactive;
+            UpdateAssistance();
         }
 
         private void OnDestroy()
@@ -107,6 +118,7 @@ namespace NeuroCompanion.Activities.Flower
 
         private bool OnTranscript(string transcript)
         {
+            _lastActivityAt = Time.time;
 #if UNITY_EDITOR
             // Testing aid, off by default: NeuroCompanion > Flower Activity > Show Words Carl Heard.
             if (UnityEditor.EditorPrefs.GetBool(ShowHeardWordsPref, false) && _session.OwnsConversation)
@@ -211,6 +223,62 @@ namespace NeuroCompanion.Activities.Flower
         {
             ActivityResultsClient.Send(this, ActivityResultsClient.CurrentPatientId(), flower.id, outcome,
                 incorrectAttempts, hintRequested);
+        }
+
+        public void ReportAssistance(AssistanceReport report)
+        {
+            // The patient asked for this, so Carl has already responded. The runtime records
+            // the decision for the caregiver; it is logged here but not acted on twice.
+            _lastAssistAt = Time.time;
+            SendAssistance(report, apply: false);
+        }
+
+        private void UpdateAssistance()
+        {
+            bool inProgress = _session.Phase != ActivityPhase.Inactive;
+            if (inProgress && !_wasInProgress)
+            {
+                _assistSessionId = "garden-" + System.Guid.NewGuid().ToString("N").Substring(0, 12);
+                _tourStartedAt = Time.time;
+                _lastActivityAt = Time.time;
+                _lastAssistAt = -1f;
+                _hesitationAskedFor = -1;
+            }
+            _wasInProgress = inProgress;
+            if (!inProgress) return;
+
+            if (IsSpeaking) _lastActivityAt = Time.time;
+
+            // A long quiet spell at a question: ask the runtime whether, and how, to help.
+            if (_session.AwaitingAnswer && _hesitationAskedFor != _session.QuestionId &&
+                Time.time - _lastActivityAt >= hesitationSeconds)
+            {
+                _hesitationAskedFor = _session.QuestionId;
+                SendAssistance(_session.BuildReport(AssistanceTrigger.Hesitation), apply: true);
+            }
+        }
+
+        private void SendAssistance(AssistanceReport report, bool apply)
+        {
+            if (!isActiveAndEnabled) return;
+
+            float idle = Time.time - _lastActivityAt;
+            float sinceHelp = _lastAssistAt < 0f ? Time.time - _tourStartedAt + 60f : Time.time - _lastAssistAt;
+            StartCoroutine(AssistanceClient.Evaluate(report, ActivityResultsClient.CurrentPatientId(), _assistSessionId,
+                (Time.time - _tourStartedAt) / 60f, idle, sinceHelp, decision =>
+                {
+                    if (decision == null) return;
+                    string strategy = decision.requires_carl_action ? decision.selected_strategy_id : null;
+                    string done = null;
+                    if (apply && strategy != null)
+                    {
+                        done = _session.ApplyAssistance(strategy, report.QuestionId);
+                        if (done != null) _lastAssistAt = Time.time;
+                    }
+                    Debug.Log($"[Assistance] {report.Trigger} at {report.SubjectId}: " +
+                              (strategy != null ? $"{strategy} ({AssistanceClient.FriendlyName(strategy)})" : decision.decision_status ?? decision.runtime_status) +
+                              (done != null ? $" -> Carl {done}." : apply ? " -> no action." : " -> recorded."));
+                }));
         }
 
         public void CancelImmediately()
