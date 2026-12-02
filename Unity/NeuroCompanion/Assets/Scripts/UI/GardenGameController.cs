@@ -98,6 +98,23 @@ namespace NeuroCompanion.Backend
             {
                 voiceListener.DisableVoiceListening();
             }
+
+            // Patient-mode banner, Exit to Menu button and microphone badge belong to the
+            // garden only; keep them off the login screen.
+            SetPatientUiVisible(false);
+        }
+
+        /// <summary>Shows or hides the patient-mode HUD and the microphone status badge.</summary>
+        private void SetPatientUiVisible(bool visible)
+        {
+            if (_gardenHudRoot != null) _gardenHudRoot.SetActive(visible);
+
+            var listener = FindFirstObjectByType<Carl.CarlVoiceListener>(FindObjectsInactive.Include);
+            if (listener != null && listener.micStatusText != null)
+            {
+                Transform badge = listener.micStatusText.transform.parent;
+                if (badge != null && badge.GetComponent<Canvas>() == null) badge.gameObject.SetActive(visible);
+            }
         }
 
         /// <summary>
@@ -152,11 +169,8 @@ namespace NeuroCompanion.Backend
             }
 
             // Hide HUD during the soaring flight for pure visual immersion
-            if (_gardenHudRoot != null)
-            {
-                _gardenHudRoot.SetActive(true);
-                if (_hudCanvasGroup != null) _hudCanvasGroup.alpha = 0f;
-            }
+            SetPatientUiVisible(true);
+            if (_gardenHudRoot != null && _hudCanvasGroup != null) _hudCanvasGroup.alpha = 0f;
 
             float elapsed = 0f;
 
@@ -269,7 +283,7 @@ namespace NeuroCompanion.Backend
             }
 
             if (_gardenGameRoot != null) _gardenGameRoot.SetActive(false);
-            if (_gardenHudRoot != null) _gardenHudRoot.SetActive(false);
+            SetPatientUiVisible(false);
 
             if (_loginBackground != null) _loginBackground.SetActive(true);
             if (_loginCardPanel != null) _loginCardPanel.SetActive(true);

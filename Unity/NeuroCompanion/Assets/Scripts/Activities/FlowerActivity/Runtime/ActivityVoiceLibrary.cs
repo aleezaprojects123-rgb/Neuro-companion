@@ -58,7 +58,23 @@ namespace NeuroCompanion.Activities.Flower
         /// <summary>True when every line the activity can say for this flower has a clip.</summary>
         public bool Covers(FlowerDefinition flower)
         {
-            foreach (string line in ActivityLines.All(flower))
+            return Covers(new[] { flower });
+        }
+
+        /// <summary>True when every line of both tours, and the choice between them, has a clip.</summary>
+        public bool Covers(IEnumerable<FlowerDefinition> flowers, IEnumerable<FlowerDefinition> birds)
+        {
+            foreach (string line in ActivityLines.All(flowers, birds))
+            {
+                if (Find(line) == null) return false;
+            }
+            return true;
+        }
+
+        /// <summary>True when every line the activity can say on this tour has a clip.</summary>
+        public bool Covers(IEnumerable<FlowerDefinition> flowers)
+        {
+            foreach (string line in ActivityLines.All(flowers))
             {
                 if (Find(line) == null) return false;
             }

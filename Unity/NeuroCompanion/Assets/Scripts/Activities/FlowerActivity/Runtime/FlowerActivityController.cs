@@ -17,7 +17,16 @@ namespace NeuroCompanion.Activities.Flower
         private const float SpeechStartAllowance = 4f;
         private const float SearchInterval = 1f;
 
-        private FlowerDefinition _flower;
+        private FlowerTourStop[] _flowerTour;
+        private FlowerTourStop[] _birdTour;
+        private FlowerTourStop[] _tour;
+        private FlowerDefinition[] _flowers;
+        private FlowerDefinition[] _birds;
+
+        /// <summary>True while Carl is running an activity (asking, walking or returning).</summary>
+        public static bool ActivityInProgress { get; private set; }
+
+        public const string ShowHeardWordsPref = "NeuroCompanion.FlowerActivity.ShowHeardWords";
         private FlowerActivitySession _session;
         private ActivityVoiceLibrary _voice;
         private FlowerCameraController _view;
@@ -33,12 +42,17 @@ namespace NeuroCompanion.Activities.Flower
 
         private void Awake()
         {
-            _flower = FlowerDefinition.CreatePinkRose();
+            _flowerTour = FlowerTour.Create();
+            _birdTour = BirdTour.Create();
+            _tour = _flowerTour;
+            _flowers = Subjects(_flowerTour);
+            _birds = Subjects(_birdTour);
+
             _voice = ActivityVoiceLibrary.Load();
             _view = gameObject.AddComponent<FlowerCameraController>();
-            _session = new FlowerActivitySession(this, _flower);
+            _session = new FlowerActivitySession(this, _flowers, _birds);
 
-            if (!_voice.Covers(_flower))
+            if (!_voice.Covers(_flowers, _birds))
                 Debug.LogWarning("[FlowerActivity] Voice clips are missing; the activity will not start.");
         }
 
@@ -59,15 +73,18 @@ namespace NeuroCompanion.Activities.Flower
             if (_pendingClip != null && IsPlaying(_pendingClip)) _pendingClip = null;
 
             _session.Update();
+            ActivityInProgress = _session.Phase != ActivityPhase.Inactive;
         }
 
         private void OnDestroy()
         {
+            ActivityInProgress = false;
             _session?.Abort();
             if (_listener != null && _listener.TranscriptInterceptor == OnTranscript)
             {
                 _listener.TranscriptInterceptor = null;
                 _listener.SuppressTestHotkeys = null;
+                _listener.SuppressFillerPhrase = null;
             }
         }
 
@@ -85,10 +102,16 @@ namespace NeuroCompanion.Activities.Flower
             _listener = listener;
             _listener.TranscriptInterceptor = OnTranscript;
             _listener.SuppressTestHotkeys = () => _session.OwnsConversation;
+            _listener.SuppressFillerPhrase = () => _session.OwnsConversation;
         }
 
         private bool OnTranscript(string transcript)
         {
+#if UNITY_EDITOR
+            // Testing aid, off by default: NeuroCompanion > Flower Activity > Show Words Carl Heard.
+            if (UnityEditor.EditorPrefs.GetBool(ShowHeardWordsPref, false) && _session.OwnsConversation)
+                Debug.Log($"[FlowerActivity] Heard: \"{transcript}\"");
+#endif
             return _session.HandleTranscript(transcript);
         }
 
@@ -105,9 +128,9 @@ namespace NeuroCompanion.Activities.Flower
             get
             {
                 if (_welcome == null || Camera.main == null || _dialogue.carlAudioSource == null) return false;
-                if (IsWalking || !_voice.Covers(_flower)) return false;
+                if (IsWalking || !_voice.Covers(_flowers, _birds)) return false;
 
-                bool canWalk = CarlActivityMover.CanStart(_welcome, CreateRoute(), out string reason);
+                bool canWalk = CarlActivityMover.CanStart(_welcome, _flowerTour[0].route, out string reason);
                 if (!canWalk) Debug.LogWarning("[FlowerActivity] Cannot start: " + reason);
                 return canWalk;
             }
@@ -119,6 +142,7 @@ namespace NeuroCompanion.Activities.Flower
             {
                 if (_dialogue == null || _dialogue.carlAudioSource == null) return false;
                 if (_dialogue.carlAudioSource.isPlaying) return true;
+                if (NeuroCompanion.Activities.Birds.ParrotBehaviour.AnyTalking) return true;
                 return _pendingClip != null && Time.time < _speechStartBy;
             }
         }
@@ -126,6 +150,7 @@ namespace NeuroCompanion.Activities.Flower
         public bool IsWalking => _mover != null && _mover.IsWalking;
         public bool HasArrived => _mover != null && _mover.Phase == WalkPhase.WaitingAtFlower;
         public bool IsCameraReturning => _view.IsReturning;
+        public bool IsCameraSettling => _view.IsFraming;
 
         public void Say(string line)
         {
@@ -134,13 +159,26 @@ namespace NeuroCompanion.Activities.Flower
             _dialogue.DeliverCarlReply(line, "talk", _pendingClip);
         }
 
-        public bool StartWalk()
+        public void SelectTour(TourKind tour)
         {
-            if (_welcome == null) return false;
+            _tour = tour == TourKind.Birds ? _birdTour : _flowerTour;
+        }
+
+        private static FlowerDefinition[] Subjects(FlowerTourStop[] tour)
+        {
+            var subjects = new FlowerDefinition[tour.Length];
+            for (int i = 0; i < tour.Length; i++) subjects[i] = tour[i].flower;
+            return subjects;
+        }
+
+        public bool WalkToFlower(int index)
+        {
+            if (_welcome == null || index < 0 || index >= _tour.Length) return false;
+            if (index > 0) return _mover != null && _mover.ContinueTo(_tour[index].route);
 
             _mover = _welcome.GetComponent<CarlActivityMover>();
             if (_mover == null) _mover = _welcome.gameObject.AddComponent<CarlActivityMover>();
-            return _mover.TryStart(CreateRoute(), out _);
+            return _mover.TryStart(_tour[0].route, out _);
         }
 
         public void SetWalkPaused(bool paused)
@@ -158,14 +196,21 @@ namespace NeuroCompanion.Activities.Flower
             if (_welcome != null) _view.Follow(_welcome.transform);
         }
 
-        public void CameraFrameFlower()
+        public void CameraFrameFlower(int index)
         {
-            _view.Frame();
+            FlowerTourStop stop = _tour[index];
+            _view.Frame(stop.cameraPosition, stop.cameraTarget, stop.glideCamera);
         }
 
         public void CameraRestore()
         {
             _view.Restore();
+        }
+
+        public void RecordResult(FlowerDefinition flower, string outcome, int incorrectAttempts, bool hintRequested)
+        {
+            ActivityResultsClient.Send(this, ActivityResultsClient.CurrentPatientId(), flower.id, outcome,
+                incorrectAttempts, hintRequested);
         }
 
         public void CancelImmediately()
@@ -185,13 +230,6 @@ namespace NeuroCompanion.Activities.Flower
         {
             AudioSource source = _dialogue != null ? _dialogue.carlAudioSource : null;
             return source != null && source.isPlaying && source.clip == clip;
-        }
-
-        private static WalkRoute CreateRoute()
-        {
-            WalkRoute route = WalkRoute.CreateBlushRose();
-            route.holdAtFlower = true;
-            return route;
         }
     }
 }

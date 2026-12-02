@@ -54,6 +54,7 @@ from telemetry.extended_routes import extended_router
 from api.routes.assistance import assistance_router
 from api.routes.auth import auth_router
 from api.routes.carl_chat import carl_chat_router
+from api.routes.activity_results import activity_router
 
 # ---------------------------------------------------------------------------
 # API Contract constants (P2A-30)
@@ -118,6 +119,9 @@ app.include_router(auth_router)
 
 # Phase 6.5 Carl Conversational Companion Chat Router (POST /api/v1/carl/chat)
 app.include_router(carl_chat_router)
+
+# Flower activity results and weekly/monthly progress
+app.include_router(activity_router)
 
 
 # ---------------------------------------------------------------------------

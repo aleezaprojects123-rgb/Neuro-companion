@@ -9,6 +9,7 @@
 //   CarlActivityMover — thin runtime component connecting the session to Carl
 
 using System;
+using System.Collections.Generic;
 using NeuroCompanion.Carl;
 using UnityEngine;
 
@@ -70,6 +71,18 @@ namespace NeuroCompanion.Activities.Flower
         private Quaternion _facing;      // rotation without the walking waddle
         private Vector3 _lastWrittenPosition;
         private Quaternion _lastWrittenRotation;
+
+        // Points still to walk through, in order.
+        private readonly Queue<Vector3> _targets = new Queue<Vector3>();
+
+        // Points reached on the current leg, starting where the leg began. Returning
+        // retraces them, so Carl only ever uses checked paths.
+        private readonly List<Vector3> _legTrail = new List<Vector3>();
+
+        // Path home from where the current leg began, and from the stop being walked to.
+        private Vector3[] _legStartHomePath = new Vector3[0];
+        private Vector3[] _nextStopHomePath = new Vector3[0];
+        private float _flowerYaw;
 
         private float _walkTimer;
         private float _waitTimer;
@@ -149,6 +162,11 @@ namespace NeuroCompanion.Activities.Flower
             _elapsed = 0f;
             _timeLimit = Mathf.Max(MinimumTimeLimit, route.EstimatedSeconds * 3f);
 
+            _legTrail.Clear();
+            _legTrail.Add(_homePosition);
+            _legStartHomePath = new Vector3[0];
+            SetLeg(route);
+
             EndReason = string.Empty;
             PoseRestored = false;
             IsActive = true;
@@ -157,6 +175,20 @@ namespace NeuroCompanion.Activities.Flower
 
             subject.WelcomeEnabled = false;
             subject.MeshLocalRotation = Quaternion.identity; // clear the idle head sway
+            return true;
+        }
+
+        /// <summary>
+        /// Walks on from the current flower to the next one. Only possible while Carl
+        /// is waiting at a flower.
+        /// </summary>
+        public bool ContinueTo(WalkRoute leg)
+        {
+            if (!IsActive || Phase != WalkPhase.WaitingAtFlower || leg == null || !leg.IsValid(out _)) return false;
+
+            IsPaused = false;
+            _timeLimit += Mathf.Max(MinimumTimeLimit, leg.EstimateSeconds(_groundPosition) * 3f);
+            SetLeg(leg);
             return true;
         }
 
@@ -205,17 +237,19 @@ namespace NeuroCompanion.Activities.Flower
             switch (Phase)
             {
                 case WalkPhase.TurningToFlower:
-                    if (Turn(Heading(WalkRoute.YawTowards(_groundPosition, _route.stopPosition)), deltaTime))
-                        BeginWalk(WalkPhase.WalkingToFlower);
-                    break;
-
                 case WalkPhase.WalkingToFlower:
-                    if (Walk(_route.stopPosition, deltaTime))
+                    if (FollowTargets(deltaTime, true))
+                    {
+                        // Arrived: from here, returning uses this stop's own path home.
+                        _legTrail.Clear();
+                        _legTrail.Add(_groundPosition);
+                        _legStartHomePath = _nextStopHomePath;
                         Phase = WalkPhase.FacingFlower;
+                    }
                     break;
 
                 case WalkPhase.FacingFlower:
-                    if (Turn(Heading(_route.flowerYaw), deltaTime))
+                    if (Turn(Heading(_flowerYaw), deltaTime))
                     {
                         _waitTimer = 0f;
                         Phase = WalkPhase.WaitingAtFlower;
@@ -229,12 +263,8 @@ namespace NeuroCompanion.Activities.Flower
                     break;
 
                 case WalkPhase.TurningHome:
-                    if (Turn(Heading(WalkRoute.YawTowards(_groundPosition, _homePosition)), deltaTime))
-                        BeginWalk(WalkPhase.WalkingHome);
-                    break;
-
                 case WalkPhase.WalkingHome:
-                    if (Walk(_homePosition, deltaTime))
+                    if (FollowTargets(deltaTime, false))
                         Phase = WalkPhase.FacingHome;
                     break;
 
@@ -298,17 +328,65 @@ namespace NeuroCompanion.Activities.Flower
             Ended?.Invoke(EndReason, PoseRestored);
         }
 
-        private void BeginWalk(WalkPhase phase)
+        private void SetLeg(WalkRoute leg)
         {
+            _targets.Clear();
+            foreach (Vector3 point in leg.waypoints ?? new Vector3[0]) _targets.Enqueue(point);
+            _targets.Enqueue(leg.stopPosition);
+            _nextStopHomePath = leg.homeWaypoints ?? new Vector3[0];
+            _flowerYaw = leg.flowerYaw;
             _walkTimer = 0f;
-            Phase = phase;
+            Phase = WalkPhase.TurningToFlower;
         }
 
         private void BeginReturn()
         {
-            bool atHome = WalkRoute.HorizontalDistance(_groundPosition, _homePosition) <= ArrivalTolerance;
-            if (atHome) _groundPosition = _homePosition;
-            Phase = atHome ? WalkPhase.FacingHome : WalkPhase.TurningHome;
+            // Retrace the current leg, then follow the checked path home from where it began.
+            _targets.Clear();
+            for (int i = _legTrail.Count - 1; i >= 0; i--) _targets.Enqueue(_legTrail[i]);
+            foreach (Vector3 point in _legStartHomePath) _targets.Enqueue(point);
+            _targets.Enqueue(_homePosition);
+            DropReachedTargets();
+
+            _walkTimer = 0f;
+            if (_targets.Count == 0) _groundPosition = _homePosition;
+            Phase = _targets.Count == 0 ? WalkPhase.FacingHome : WalkPhase.TurningHome;
+        }
+
+        private void DropReachedTargets()
+        {
+            while (_targets.Count > 0 &&
+                   WalkRoute.HorizontalDistance(_groundPosition, _targets.Peek()) <= ArrivalTolerance)
+                _targets.Dequeue();
+        }
+
+        // Turns toward the next point, then walks to it. True once no points remain.
+        private bool FollowTargets(float deltaTime, bool toFlower)
+        {
+            DropReachedTargets();
+            if (_targets.Count == 0) return true;
+
+            Vector3 target = _targets.Peek();
+            bool turning = Phase == WalkPhase.TurningToFlower || Phase == WalkPhase.TurningHome;
+
+            if (turning)
+            {
+                if (Turn(Heading(WalkRoute.YawTowards(_groundPosition, target)), deltaTime))
+                {
+                    _walkTimer = 0f;
+                    Phase = toFlower ? WalkPhase.WalkingToFlower : WalkPhase.WalkingHome;
+                }
+                return false;
+            }
+
+            if (!Walk(target, deltaTime)) return false;
+
+            _targets.Dequeue();
+            if (toFlower) _legTrail.Add(target);
+            if (_targets.Count == 0) return true;
+
+            Phase = toFlower ? WalkPhase.TurningToFlower : WalkPhase.TurningHome;
+            return false;
         }
 
         private static Quaternion Heading(float yaw)
@@ -412,6 +490,12 @@ namespace NeuroCompanion.Activities.Flower
         public bool SetPaused(bool paused)
         {
             return _session != null && _session.SetPaused(paused);
+        }
+
+        /// <summary>Walks on to the next flower of a tour. Only while waiting at a flower.</summary>
+        public bool ContinueTo(WalkRoute leg)
+        {
+            return _session != null && _session.ContinueTo(leg);
         }
 
         private void Update()

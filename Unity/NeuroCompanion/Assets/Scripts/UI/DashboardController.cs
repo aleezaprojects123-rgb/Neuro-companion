@@ -85,6 +85,7 @@ namespace NeuroCompanion.Backend
 
         private bool _isWeeklyView = true;
         private readonly List<GameObject> _spawnedBars = new List<GameObject>();
+        private string _patientId = NeuroCompanion.Activities.Flower.ActivityResultsClient.DefaultPatientId;
 
         // ══════════════════════════════════════════════════════════════════════
         // Unity lifecycle
@@ -131,6 +132,10 @@ namespace NeuroCompanion.Backend
             if (_patientNameText != null) _patientNameText.text = $"Welcome, <b>{name}</b>";
             if (_patientIdText   != null) _patientIdText.text   = $"Patient: <b>{user?.patient_id ?? "patient_001"}</b>  ·  OASIS-1 Connected";
             if (_roleBadgeText   != null) _roleBadgeText.text   = role;
+
+            _patientId = !string.IsNullOrWhiteSpace(user?.patient_id)
+                ? user.patient_id.Trim()
+                : NeuroCompanion.Activities.Flower.ActivityResultsClient.DefaultPatientId;
 
             SwitchChartView(true);
             OnEvaluateMmseClicked();
@@ -299,7 +304,7 @@ namespace NeuroCompanion.Backend
         }
 
         // ══════════════════════════════════════════════════════════════════════
-        // Chart — demonstration data, clearly labelled
+        // Chart — the patient's real flower activity results
         // ══════════════════════════════════════════════════════════════════════
 
         public void SwitchChartView(bool weekly)
@@ -325,6 +330,8 @@ namespace NeuroCompanion.Backend
             if (t != null) t.color = active ? Color.white : Sage;
         }
 
+        private int _chartRequest;
+
         private void RenderChart(bool weekly)
         {
             // Titles
@@ -332,27 +339,83 @@ namespace NeuroCompanion.Backend
             {
                 _chartTitleText.color = Charcoal;
                 _chartTitleText.text  = weekly
-                    ? "Weekly MMSE Interaction Trend"
-                    : "Monthly MMSE Interaction Trend";
+                    ? "Weekly Garden Activity Score"
+                    : "Monthly Garden Activity Score";
             }
-            if (_chartSubtitleText != null)
-            {
-                _chartSubtitleText.color = Muted;
-                _chartSubtitleText.text  = "Demonstration data — session scores not yet recorded for this patient";
-            }
+            SetSubtitle("Loading activity results...");
 
             // Clear previous bars
             ClearBars();
+            SetKpiEmpty(_retentionMetricText, "Memory Retention", "No data yet");
+            SetKpiEmpty(_hesitationMetricText, "Response Speed", "No data yet");
+            SetKpiEmpty(_stabilityMetricText, "Stability", "No data yet");
+            SetKpiEmpty(_sessionsMetricText, "Sessions", "0 recorded");
             if (_chartBarsContainer == null) return;
 
-            // Demonstration data — clearly labelled as such above
-            string[] labels = weekly
-                ? new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
-                : new[] { "Wk 1", "Wk 2", "Wk 3", "Wk 4" };
+            if (!isActiveAndEnabled)
+            {
+                SetSubtitle("Activity results appear here once the dashboard is open.");
+                return;
+            }
 
-            float[] scores = weekly
-                ? new[] { 76f, 79f, 82f, 80f, 85f, 88f, 91f }
-                : new[] { 74f, 79f, 84f, 89f };
+            int request = ++_chartRequest;
+            StartCoroutine(NeuroCompanion.Activities.Flower.ActivityResultsClient.LoadProgress(_patientId, weekly,
+                progress => { if (request == _chartRequest && this != null) ShowProgress(weekly, progress); }));
+        }
+
+        // Real results from the patient's flower activities. Each flower scores 100 when named
+        // first time, 75 after a clue, 0 when revealed; skipped flowers are not scored.
+        private void ShowProgress(bool weekly, NeuroCompanion.Activities.Flower.ActivityResultsClient.Progress progress)
+        {
+            ClearBars();
+            if (progress == null || progress.buckets == null)
+            {
+                SetSubtitle("Activity results unavailable: Carl's server is not reachable.");
+                return;
+            }
+            if (progress.flowers_answered == 0)
+            {
+                SetSubtitle(weekly
+                    ? "No garden activities recorded in the last 7 days."
+                    : "No garden activities recorded in the last 4 weeks.");
+                return;
+            }
+
+            SetSubtitle($"Flowers and birds named with Carl: {progress.named_correctly} of {progress.flowers_answered}  ·  100 = first try, 75 = after a clue, 0 = revealed");
+
+            int n = progress.buckets.Length;
+            var labels = new string[n];
+            var values = new float?[n];
+            for (int i = 0; i < n; i++)
+            {
+                labels[i] = progress.buckets[i].label;
+                values[i] = progress.buckets[i].HasScore ? progress.buckets[i].Score : (float?)null;
+            }
+            DrawBars(weekly, labels, values);
+
+            if (_retentionMetricText != null && float.TryParse(progress.overall_score,
+                    System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float overall))
+            {
+                _retentionMetricText.text  = $"{overall:F0}%";
+                _retentionMetricText.color = Forest;
+            }
+            if (_sessionsMetricText != null)
+            {
+                _sessionsMetricText.text  = $"{progress.flowers_answered} answered";
+                _sessionsMetricText.color = Forest;
+            }
+        }
+
+        private void SetSubtitle(string text)
+        {
+            if (_chartSubtitleText == null) return;
+            _chartSubtitleText.color = Muted;
+            _chartSubtitleText.text  = text;
+        }
+
+        private void DrawBars(bool weekly, string[] labels, float?[] scores)
+        {
+            if (_chartBarsContainer == null) return;
 
             int   count  = labels.Length;
             var   cRect  = _chartBarsContainer.GetComponent<RectTransform>();
@@ -365,9 +428,10 @@ namespace NeuroCompanion.Backend
 
             for (int i = 0; i < count; i++)
             {
-                float score   = scores[i];
-                float barH    = (score / 100f) * (cH - 44f);
                 float xCenter = gap + i * (barW + gap) + barW * 0.5f;
+                if (!scores[i].HasValue) { AddEmptyColumn(labels[i], xCenter, barW, cH); continue; }
+                float score   = scores[i].Value;
+                float barH    = (score / 100f) * (cH - 44f);
 
                 var col = new GameObject($"Bar_{labels[i]}");
                 col.transform.SetParent(_chartBarsContainer.transform, false);
@@ -387,9 +451,10 @@ namespace NeuroCompanion.Backend
                 fRT.anchoredPosition = Vector2.zero;
                 fRT.sizeDelta        = new Vector2(0f, barH);
                 var fImg  = fill.AddComponent<Image>();
-                fImg.color = new Color(0.102f + (score - 70f) / 30f * 0.07f,
-                                       0.329f + (score - 70f) / 30f * 0.09f,
-                                       0.220f + (score - 70f) / 30f * 0.04f, 1f);
+                float shade = Mathf.Clamp01((score - 70f) / 30f);
+                fImg.color = new Color(0.102f + shade * 0.07f,
+                                       0.329f + shade * 0.09f,
+                                       0.220f + shade * 0.04f, 1f);
 
                 // Score label above bar
                 var scoreLbl = MakeChild(col, "Score");
@@ -413,11 +478,29 @@ namespace NeuroCompanion.Backend
                 _spawnedBars.Add(col);
             }
 
-            // KPI tiles — honest empty-state labels
-            SetKpiEmpty(_retentionMetricText, "Memory Retention", "No data yet");
-            SetKpiEmpty(_hesitationMetricText, "Response Speed", "No data yet");
-            SetKpiEmpty(_stabilityMetricText, "Stability", "No data yet");
-            SetKpiEmpty(_sessionsMetricText, "Sessions", "0 recorded");
+        }
+
+        // A day or week with no scored flowers: label only, no bar.
+        private void AddEmptyColumn(string label, float xCenter, float barW, float cH)
+        {
+            var col = new GameObject($"Bar_{label}");
+            col.transform.SetParent(_chartBarsContainer.transform, false);
+            var colRT = col.AddComponent<RectTransform>();
+            colRT.anchorMin        = Vector2.zero;
+            colRT.anchorMax        = Vector2.zero;
+            colRT.pivot            = new Vector2(0.5f, 0f);
+            colRT.anchoredPosition = new Vector2(xCenter, 28f);
+            colRT.sizeDelta        = new Vector2(barW, cH - 28f);
+
+            var dayLbl = MakeChild(col, "Day");
+            var dRT = dayLbl.GetComponent<RectTransform>();
+            dRT.anchorMin = new Vector2(0f, 0f); dRT.anchorMax = new Vector2(1f, 0f);
+            dRT.pivot = new Vector2(0.5f, 1f);
+            dRT.anchoredPosition = new Vector2(0f, -2f);
+            dRT.sizeDelta        = new Vector2(0f, 20f);
+            AddTMP(dayLbl, label, 12f, Muted, TextAlignmentOptions.Center);
+
+            _spawnedBars.Add(col);
         }
 
         private static void SetKpiEmpty(TextMeshProUGUI t, string label, string val)

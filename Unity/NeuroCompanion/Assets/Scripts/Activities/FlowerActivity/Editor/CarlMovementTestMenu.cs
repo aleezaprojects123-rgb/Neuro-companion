@@ -15,6 +15,24 @@ namespace NeuroCompanion.Activities.Flower.EditorTools
         private const string WalkItem = "NeuroCompanion/Flower Activity/Test Walk To Rose";
         private const string ReturnItem = "NeuroCompanion/Flower Activity/Return Carl Home";
         private const string Tag = "[CarlMovementTest] ";
+        private const string HeardItem = "NeuroCompanion/Flower Activity/Show Words Carl Heard (testing)";
+
+        // Editor-only testing aid: writes what the patient said during an activity to the
+        // Console (and so to Unity's Editor.log file). Off by default; switch it off after testing.
+        [MenuItem(HeardItem, false, 120)]
+        private static void ToggleShowHeardWords()
+        {
+            bool on = !EditorPrefs.GetBool(FlowerActivityController.ShowHeardWordsPref, false);
+            EditorPrefs.SetBool(FlowerActivityController.ShowHeardWordsPref, on);
+            Debug.Log(Tag + (on ? "Showing the words Carl hears during activities." : "No longer showing heard words."));
+        }
+
+        [MenuItem(HeardItem, true)]
+        private static bool ToggleShowHeardWordsCheck()
+        {
+            Menu.SetChecked(HeardItem, EditorPrefs.GetBool(FlowerActivityController.ShowHeardWordsPref, false));
+            return true;
+        }
 
         [MenuItem(WalkItem, false, 100)]
         private static void TestWalkToRose()

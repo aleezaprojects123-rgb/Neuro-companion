@@ -89,25 +89,42 @@ namespace NeuroCompanion.Activities.Flower.Tests
 
     public class VoiceClipTests
     {
+        internal static FlowerDefinition[] TourBirds()
+        {
+            var stops = BirdTour.Create();
+            var birds = new FlowerDefinition[stops.Length];
+            for (int i = 0; i < stops.Length; i++) birds[i] = stops[i].flower;
+            return birds;
+        }
+
+        internal static FlowerDefinition[] TourFlowers()
+        {
+            var stops = FlowerTour.Create();
+            var flowers = new FlowerDefinition[stops.Length];
+            for (int i = 0; i < stops.Length; i++) flowers[i] = stops[i].flower;
+            return flowers;
+        }
+
         [Test]
         public void EveryLineHasAGeneratedClip()
         {
             ActivityVoiceLibrary library = ActivityVoiceLibrary.Load();
 
-            foreach (string line in ActivityLines.All(FlowerDefinition.CreatePinkRose()))
+            FlowerDefinition[] tour = TourFlowers();
+            foreach (string line in ActivityLines.All(tour))
             {
                 AudioClip clip = library.Find(line);
                 Assert.IsNotNull(clip, "No clip for: " + line);
                 Assert.Greater(clip.length, 0.5f, line);
             }
-            Assert.IsTrue(library.Covers(FlowerDefinition.CreatePinkRose()));
+            Assert.IsTrue(library.Covers(tour));
         }
 
         [Test]
         public void ManifestHasNoDuplicateNamesOrUnusedLines()
         {
             ActivityVoiceLibrary.Manifest manifest = ActivityVoiceLibrary.LoadManifest();
-            var used = new HashSet<string>(ActivityLines.All(FlowerDefinition.CreatePinkRose()));
+            var used = new HashSet<string>(ActivityLines.All(TourFlowers(), TourBirds()));
             var names = new HashSet<string>();
 
             foreach (ActivityVoiceLibrary.Line line in manifest.lines)
@@ -198,6 +215,8 @@ namespace NeuroCompanion.Activities.Flower.Tests
         public bool CameraReturning;
         public bool Framed;
         public int Walks;
+        public readonly List<int> WalkTargets = new List<int>();
+        public int FramedIndex = -1;
         public int Cancels;
         public int CameraRestores;
 
@@ -207,15 +226,31 @@ namespace NeuroCompanion.Activities.Flower.Tests
         public bool IsWalking => Walking;
         public bool HasArrived => Arrived;
         public bool IsCameraReturning => CameraReturning;
+        public bool CameraSettling;
+        public bool IsCameraSettling => CameraSettling;
         public string Last => Said.Count == 0 ? null : Said[Said.Count - 1];
 
         public void Say(string line) { Said.Add(line); Speaking = true; }
-        public bool StartWalk() { Walks++; Walking = WalkStarts; return WalkStarts; }
+        public bool WalkToFlower(int index)
+        {
+            Walks++;
+            WalkTargets.Add(index);
+            Arrived = false;
+            if (index == 0) Walking = WalkStarts;
+            return WalkStarts && Walking;
+        }
         public void SetWalkPaused(bool paused) { WalkPaused = paused; }
         public void ReturnHome() { ReturnRequested = true; WalkPaused = false; }
         public void CameraFollowCarl() { }
-        public void CameraFrameFlower() { Framed = true; }
+        public void CameraFrameFlower(int index) { Framed = true; FramedIndex = index; }
+        public readonly List<TourKind> Tours = new List<TourKind>();
+        public void SelectTour(TourKind tour) { Tours.Add(tour); }
         public void CameraRestore() { CameraRestores++; }
+        public readonly List<string> Results = new List<string>();
+        public void RecordResult(FlowerDefinition flower, string outcome, int incorrectAttempts, bool hintRequested)
+        {
+            Results.Add($"{flower.id}:{outcome}:{incorrectAttempts}:{(hintRequested ? "hint" : "nohint")}");
+        }
         public void CancelImmediately() { Cancels++; Walking = false; }
     }
 
@@ -424,8 +459,51 @@ namespace NeuroCompanion.Activities.Flower.Tests
             _session.HandleTranscript(Request);
             FinishSpeaking();
 
-            Assert.IsTrue(_session.HandleTranscript("daisy"));
-            Assert.AreEqual(ActivityLines.AlmostThere, _host.Last);
+            int said = _host.Said.Count;
+            foreach (string text in new[] { "daisy", "uh", "the bus is late", "Give me a hint" })
+                Assert.IsTrue(_session.HandleTranscript(text));
+
+            Assert.AreEqual(said, _host.Said.Count, "Carl stays quiet while walking.");
+            Assert.AreEqual(0, _session.IncorrectAttempts);
+        }
+
+        [Test]
+        public void StopAndPauseStillWorkWhileWalking()
+        {
+            _session.HandleTranscript(Request);
+            FinishSpeaking();
+
+            _session.HandleTranscript("wait");
+            Assert.AreEqual(ActivityLines.Pause, _host.Last);
+            _session.HandleTranscript("stop");
+            Assert.AreEqual(ActivityLines.Stop, _host.Last);
+            Assert.IsTrue(_host.ReturnRequested);
+        }
+
+        [TestCase("uh")]
+        [TestCase("hmm")]
+        [TestCase("um uh")]
+        public void SoundsWithoutWordsGetNoReply(string text)
+        {
+            GoToQuestion();
+            int said = _host.Said.Count;
+
+            Assert.IsTrue(_session.HandleTranscript(text));
+
+            Assert.AreEqual(said, _host.Said.Count);
+            Assert.AreEqual(0, _session.IncorrectAttempts);
+        }
+
+        [TestCase("a camellia")]
+        [TestCase("a rose or a tulip")]
+        [TestCase("not a rose")]
+        public void UnclearFlowerAnswersAreGentlyAskedAgain(string text)
+        {
+            GoToQuestion();
+
+            _session.HandleTranscript(text);
+
+            Assert.AreEqual(_rose.clarifyLine, _host.Last);
             Assert.AreEqual(0, _session.IncorrectAttempts);
         }
 

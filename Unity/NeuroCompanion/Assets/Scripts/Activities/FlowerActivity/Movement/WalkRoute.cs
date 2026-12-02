@@ -9,7 +9,9 @@ using UnityEngine;
 namespace NeuroCompanion.Activities.Flower
 {
     /// <summary>
-    /// A single straight walk from Carl's home to a stop beside one flower.
+    /// A walk to a stop beside one flower, through optional checked waypoints.
+    /// The first route of a walk starts at Carl's home; later legs of a tour start
+    /// at the previous flower's stop.
     /// </summary>
     [Serializable]
     public class WalkRoute
@@ -20,8 +22,14 @@ namespace NeuroCompanion.Activities.Flower
         [Tooltip("Heading Carl faces at home, in degrees.")]
         public float homeYaw;
 
+        [Tooltip("Points walked through, in order, before the stop. Empty for a straight walk.")]
+        public Vector3[] waypoints = new Vector3[0];
+
         [Tooltip("Where Carl stops beside the flower.")]
         public Vector3 stopPosition;
+
+        [Tooltip("Points walked through, in order, from the stop back to home. Empty for a straight walk.")]
+        public Vector3[] homeWaypoints = new Vector3[0];
 
         [Tooltip("Heading Carl faces at the stop, in degrees.")]
         public float flowerYaw;
@@ -55,22 +63,51 @@ namespace NeuroCompanion.Activities.Flower
             };
         }
 
-        /// <summary>One-way walking distance, ignoring height.</summary>
-        public float Distance => HorizontalDistance(homePosition, stopPosition);
+        /// <summary>Walking distance from home to the stop, ignoring height.</summary>
+        public float Distance => PathLength(homePosition);
 
-        /// <summary>Approximate length of the whole out-and-back walk.</summary>
-        public float EstimatedSeconds
+        /// <summary>Walking distance from the stop back to home, ignoring height.</summary>
+        public float ReturnDistance
         {
             get
             {
-                // Five turns, each at most half a circle.
-                return 2f * Distance / walkSpeed + waitSeconds + 5f * 180f / turnSpeed;
+                float length = 0f;
+                Vector3 from = stopPosition;
+                foreach (Vector3 point in homeWaypoints ?? new Vector3[0])
+                {
+                    length += HorizontalDistance(from, point);
+                    from = point;
+                }
+                return length + HorizontalDistance(from, homePosition);
             }
+        }
+
+        /// <summary>Walking distance from a point through the waypoints to the stop.</summary>
+        public float PathLength(Vector3 from)
+        {
+            float length = 0f;
+            foreach (Vector3 point in waypoints ?? new Vector3[0])
+            {
+                length += HorizontalDistance(from, point);
+                from = point;
+            }
+            return length + HorizontalDistance(from, stopPosition);
+        }
+
+        /// <summary>Approximate length of the whole out-and-back walk.</summary>
+        public float EstimatedSeconds => EstimateSeconds(homePosition);
+
+        /// <summary>Approximate time to walk from a point to the stop, wait, and walk home.</summary>
+        public float EstimateSeconds(Vector3 from)
+        {
+            int turns = 3 + 2 * ((waypoints?.Length ?? 0) + (homeWaypoints?.Length ?? 0));
+            return (PathLength(from) + ReturnDistance) / walkSpeed + waitSeconds + turns * 180f / turnSpeed;
         }
 
         public bool IsValid(out string reason)
         {
-            if (!IsFinite(homePosition) || !IsFinite(stopPosition) || !IsFinite(homeYaw) || !IsFinite(flowerYaw))
+            if (!IsFinite(homePosition) || !IsFinite(stopPosition) || !IsFinite(homeYaw) || !IsFinite(flowerYaw) ||
+                !AllFinite(waypoints) || !AllFinite(homeWaypoints))
                 reason = "Route positions and headings must be finite numbers.";
             else if (!IsFinite(walkSpeed) || walkSpeed <= 0f)
                 reason = "Walking speed must be greater than zero.";
@@ -102,6 +139,16 @@ namespace NeuroCompanion.Activities.Flower
         private static bool IsFinite(float value)
         {
             return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
+
+        private static bool AllFinite(Vector3[] points)
+        {
+            if (points == null) return true;
+            foreach (Vector3 point in points)
+            {
+                if (!IsFinite(point)) return false;
+            }
+            return true;
         }
 
         private static bool IsFinite(Vector3 value)

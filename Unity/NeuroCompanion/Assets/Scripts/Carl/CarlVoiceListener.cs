@@ -34,6 +34,18 @@ namespace NeuroCompanion.Carl
         public Func<string, bool> TranscriptInterceptor;
         public Func<bool> SuppressTestHotkeys;
 
+        // Return true to skip the filler phrase (for example during an activity,
+        // where Carl should only speak in reply to an answer).
+        public Func<bool> SuppressFillerPhrase;
+
+        // Return true while another sound in the garden is playing (for example the
+        // parrot talking). The microphone ignores it, as it does Carl's own voice.
+        public Func<bool> ExternalSoundPlaying;
+
+        /// <summary>True while the patient's speech is being recorded or answered.</summary>
+        public bool IsHandlingSpeech =>
+            _isListeningActive && (_state == VADState.RecordingSpeech || _state == VADState.Processing);
+
         [Header("Backend STT Configuration")]
         public string voiceSttEndpoint = "http://127.0.0.1:8000/api/v1/carl/voice-stt";
 
@@ -57,6 +69,9 @@ namespace NeuroCompanion.Carl
         [Tooltip("Maximum allowed utterance length in seconds")]
         public float maxSpeechLength = 8.0f;
 
+        [Tooltip("Seconds of actual voice needed before audio is sent. Filters out key presses, clicks and short bumps.")]
+        public float minVoicedSeconds = 0.5f;
+
         [Header("Microphone Settings")]
         public bool startListeningOnAwake = false;
         public int sampleRate = 48000;
@@ -66,6 +81,11 @@ namespace NeuroCompanion.Carl
         private enum VADState { Idle, RecordingSpeech, Processing, CarlSpeaking }
         private VADState _state = VADState.Idle;
         private bool _isListeningActive = false;
+
+        // Carl only listens once his welcome has finished. Before that (login screen,
+        // the flight down, his walk in, bow and greeting) every sound is ignored.
+        private CarlGardenWelcomeController _welcome;
+        private bool _waitingForWelcome;
 
         private AudioClip _micClip;
         private string _activeMicDevice;
@@ -182,6 +202,7 @@ namespace NeuroCompanion.Carl
         private void Update()
         {
             if (!_isListeningActive) return;
+            if (!IsWelcomeFinished()) return;
 
             try
             {
@@ -307,8 +328,46 @@ namespace NeuroCompanion.Carl
             }
         }
 
+        private bool IsWelcomeFinished()
+        {
+            if (_welcome == null) _welcome = GetComponent<CarlGardenWelcomeController>();
+            if (_welcome == null) return true; // no welcome sequence on this object: nothing to wait for
+
+            bool finished = _welcome.currentState == CarlGardenWelcomeController.WalkState.IdleWaiting;
+            if (!finished)
+            {
+                if (!_waitingForWelcome)
+                {
+                    _waitingForWelcome = true;
+                    _state = VADState.Idle;
+                    _sustainedVoiceTimer = 0f;
+                    _actualVoicedDuration = 0f;
+                    SetUIStatus("🎙️ Carl will listen after his greeting", new Color(0.7f, 0.85f, 0.95f));
+                }
+                return false;
+            }
+
+            if (_waitingForWelcome)
+            {
+                // Short pause so the end of Carl's greeting is not heard as the patient.
+                _waitingForWelcome = false;
+                _state = VADState.CarlSpeaking;
+                _carlSpeechCooldownTimer = 1.0f;
+            }
+            return true;
+        }
+
         private bool IsCarlCurrentlySpeaking()
         {
+            try
+            {
+                if (ExternalSoundPlaying != null && ExternalSoundPlaying()) return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+            }
+
             if (dialogueController != null)
             {
                 if (dialogueController.carlAudioSource != null && dialogueController.carlAudioSource.isPlaying)
@@ -394,7 +453,7 @@ namespace NeuroCompanion.Carl
             float durationSeconds = (float)totalSamplesRecorded / sampleRate;
 
             // Strict ambient filter: discard if speech was too brief OR lacked actual voiced sound (e.g. ambient fan/click)
-            if (durationSeconds < minSpeechLength || _actualVoicedDuration < 0.20f)
+            if (durationSeconds < minSpeechLength || _actualVoicedDuration < minVoicedSeconds)
             {
                 Debug.Log($"[CarlVoiceListener] Discarded ambient noise ({durationSeconds:F2}s, voiced: {_actualVoicedDuration:F2}s). Remaining quiet.");
                 _state = VADState.Idle;
@@ -406,8 +465,9 @@ namespace NeuroCompanion.Carl
 
             Debug.Log($"[CarlVoiceListener] Spoken utterance detected: {durationSeconds:F2}s (voiced: {_actualVoicedDuration:F2}s). Encoding WAV...");
 
-            // Instant 0.28s conversational bridge: Carl speaks opening words immediately
-            if (dialogueController != null)
+            // Filler phrase while the reply is prepared. It plays only after at least
+            // minVoicedSeconds of actual voice, so key presses and short noises don't trigger it.
+            if (dialogueController != null && (SuppressFillerPhrase == null || !SuppressFillerPhrase()))
             {
                 dialogueController.PlayConversationalBridge();
             }
@@ -498,31 +558,31 @@ namespace NeuroCompanion.Carl
                     }
                     else
                     {
-                        // Speech was quiet or noise. Deliver gentle companion reassurance
-                        Debug.Log("[CarlVoiceListener] Speech unintelligible or low volume. Reassuring patient.");
-                        if (dialogueController != null)
-                        {
-                            dialogueController.DeliverCarlReply("Take all the time you need, my friend. I'm right here with you in the garden.", "talk", null);
-                        }
-                        _state = VADState.CarlSpeaking;
-                        _carlSpeechCooldownTimer = 4.0f;
+                        // No words were recognised, so it was most likely noise. Stay quiet.
+                        Debug.Log("[CarlVoiceListener] No words recognised. Staying quiet.");
+                        ReturnToListening();
                         yield break;
                     }
                 }
                 else
                 {
-                    Debug.LogWarning($"[CarlVoiceListener] STT endpoint error ({req.error}). Reconnecting backend & delivering fallback.");
+                    // The sound may only have been noise, so Carl does not speak; the badge explains.
+                    Debug.LogWarning($"[CarlVoiceListener] STT endpoint error ({req.error}). Reconnecting backend.");
                     NeuroCompanion.Backend.BackendAutoStarter.EnsureRunning();
-                    SetUIStatus("⚠️ Starting Carl's AI server... Try again in 3s", new Color(0.96f, 0.72f, 0.24f));
-                    if (dialogueController != null)
-                    {
-                        dialogueController.DeliverCarlReply("I hear you, my friend. Give me just a second to warm up my hearing.", "talk", null);
-                    }
                     _state = VADState.CarlSpeaking;
                     _carlSpeechCooldownTimer = 3.0f;
+                    SetUIStatus("⚠️ Starting Carl's AI server... Try again in 3s", new Color(0.96f, 0.72f, 0.24f));
                     yield break;
                 }
             }
+        }
+
+        private void ReturnToListening()
+        {
+            _state = VADState.Idle;
+            _sustainedVoiceTimer = 0f;
+            _actualVoicedDuration = 0f;
+            SetUIStatus("🎙️ Mic Ready: Speak to Carl anytime", new Color(0.3f, 0.9f, 0.55f));
         }
 
         private bool TryInterceptTranscript(string transcription)

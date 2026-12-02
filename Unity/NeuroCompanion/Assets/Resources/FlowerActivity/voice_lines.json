@@ -1,18 +1,204 @@
 {
   "lines": [
-    { "name": "start", "text": "That sounds lovely. Let's go and look at a flower together." },
-    { "name": "almost_there", "text": "Just a moment, we're nearly there." },
-    { "name": "pause", "text": "Of course. We'll wait. Just say continue when you're ready." },
-    { "name": "resume_walking", "text": "Lovely. Let's carry on." },
-    { "name": "resume_asking", "text": "Lovely. Let's carry on. Can you tell me what this flower is?" },
-    { "name": "skip", "text": "Of course. We can leave this one for another time. Let's head back." },
-    { "name": "stop", "text": "Of course. Thank you for spending this time with me. Let's head back." },
-    { "name": "finished", "text": "Thank you for looking at the flower with me. Let's walk back together." },
-    { "name": "rose_question", "text": "Can you tell me what this flower is?" },
-    { "name": "rose_hint", "text": "Let's look at it together. It has soft pink petals, layered one inside another. People often give these flowers to someone they love. Can you remember its name?" },
-    { "name": "rose_guess_hint", "text": "That's a lovely guess. Let's look at it together. It has soft pink petals, layered one inside another. People often give these flowers to someone they love. Can you remember its name?" },
-    { "name": "rose_correct", "text": "Yes, that's right! It's a pink rose. Well done! Look at those lovely soft petals." },
-    { "name": "rose_reveal", "text": "That's alright! This flower is called a pink rose. It has soft pink petals, layered one inside another. We can enjoy looking at it together." },
-    { "name": "rose_clarify", "text": "Take all the time you need. Which flower do you think this is?" }
+    {
+      "name": "start",
+      "text": "That sounds lovely. Let's go and look at a flower together."
+    },
+    {
+      "name": "almost_there",
+      "text": "Just a moment, we're nearly there."
+    },
+    {
+      "name": "pause",
+      "text": "Of course. We'll wait. Just say continue when you're ready."
+    },
+    {
+      "name": "resume_walking",
+      "text": "Lovely. Let's carry on."
+    },
+    {
+      "name": "resume_asking",
+      "text": "Lovely. Let's carry on. Can you tell me what this flower is?"
+    },
+    {
+      "name": "skip",
+      "text": "Of course. We can leave this one for another time. Let's head back."
+    },
+    {
+      "name": "stop",
+      "text": "Of course. Thank you for spending this time with me. Let's head back."
+    },
+    {
+      "name": "finished",
+      "text": "That was our last flower. Thank you for looking at the flowers with me. Let's walk back together."
+    },
+    {
+      "name": "next_flower",
+      "text": "Lovely. Let's go and look at another flower."
+    },
+    {
+      "name": "skip_to_next",
+      "text": "Of course. Let's go and look at another flower instead."
+    },
+    {
+      "name": "choose",
+      "text": "That sounds lovely. Would you like to look at some flowers, or some birds?"
+    },
+    {
+      "name": "choose_again",
+      "text": "Would you like to see the flowers, or the birds?"
+    },
+    {
+      "name": "choice_declined",
+      "text": "Of course. We can do it another time."
+    },
+    {
+      "name": "birds_start",
+      "text": "Lovely. Let's go and see some of the birds in our garden."
+    },
+    {
+      "name": "birds_resumeasking",
+      "text": "Lovely. Let's carry on. Can you tell me what this bird is?"
+    },
+    {
+      "name": "birds_next",
+      "text": "Lovely. Let's go and see another bird."
+    },
+    {
+      "name": "birds_skiptonext",
+      "text": "Of course. Let's go and see another bird instead."
+    },
+    {
+      "name": "birds_finished",
+      "text": "That was our last bird. Thank you for looking at the birds with me. Let's walk back together."
+    },
+    {
+      "name": "rose_question",
+      "text": "Can you tell me what this flower is?"
+    },
+    {
+      "name": "rose_hint",
+      "text": "Let's look at it together. It has soft pink petals, layered one inside another. People often give these flowers to someone they love. Can you remember its name?"
+    },
+    {
+      "name": "rose_guess_hint",
+      "text": "That's a lovely guess. Let's look at it together. It has soft pink petals, layered one inside another. People often give these flowers to someone they love. Can you remember its name?"
+    },
+    {
+      "name": "rose_correct",
+      "text": "Yes, that's right! It's a pink rose. Well done! Look at those lovely soft petals."
+    },
+    {
+      "name": "rose_reveal",
+      "text": "That's alright! This flower is called a pink rose. It has soft pink petals, layered one inside another. We can enjoy looking at it together."
+    },
+    {
+      "name": "rose_clarify",
+      "text": "Take all the time you need. Which flower do you think this is?"
+    },
+    {
+      "name": "lavender_hint",
+      "text": "Let's look at it together. It has tall stems covered in tiny purple flowers, and it has a soft, calming scent. People often keep it in little bags to help them sleep. Can you remember its name?"
+    },
+    {
+      "name": "lavender_guess_hint",
+      "text": "That's a lovely guess. Let's look at it together. It has tall stems covered in tiny purple flowers, and it has a soft, calming scent. People often keep it in little bags to help them sleep. Can you remember its name?"
+    },
+    {
+      "name": "lavender_correct",
+      "text": "Yes, that's right! It's lavender. Well done! Look at all those tiny purple flowers."
+    },
+    {
+      "name": "lavender_reveal",
+      "text": "That's alright! This flower is called lavender. It has tiny purple flowers and a soft, calming scent. We can enjoy looking at it together."
+    },
+    {
+      "name": "daisy_hint",
+      "text": "Let's look at it together. It has white petals and a yellow center. Can you remember its name?"
+    },
+    {
+      "name": "daisy_guess_hint",
+      "text": "That's a lovely guess. Let's look at it together. It has white petals and a yellow center. Can you remember its name?"
+    },
+    {
+      "name": "daisy_correct",
+      "text": "Yes, that's right! It's a daisy. Well done! Look at those lovely petals."
+    },
+    {
+      "name": "daisy_reveal",
+      "text": "That's alright! This flower is called a daisy. Daisies have lovely white petals and a yellow center. We can enjoy looking at it together."
+    },
+    {
+      "name": "marigold_hint",
+      "text": "Let's look at it together. It has bright orange and golden yellow petals, ruffled like a little pompom. Gardeners often plant it to keep pests away. Can you remember its name?"
+    },
+    {
+      "name": "marigold_guess_hint",
+      "text": "That's a lovely guess. Let's look at it together. It has bright orange and golden yellow petals, ruffled like a little pompom. Gardeners often plant it to keep pests away. Can you remember its name?"
+    },
+    {
+      "name": "marigold_correct",
+      "text": "Yes, that's right! It's a marigold. Well done! Look at that bright orange colour."
+    },
+    {
+      "name": "marigold_reveal",
+      "text": "That's alright! This flower is called a marigold. It has bright orange and golden yellow petals. We can enjoy looking at it together."
+    },
+    {
+      "name": "goose_question",
+      "text": "Can you tell me what this bird is?"
+    },
+    {
+      "name": "goose_hint",
+      "text": "Let's look at it together. It has a long neck, webbed feet, and it often honks loudly near ponds and farms. Can you remember its name?"
+    },
+    {
+      "name": "goose_guess_hint",
+      "text": "That's a lovely guess. Let's look at it together. It has a long neck, webbed feet, and it often honks loudly near ponds and farms. Can you remember its name?"
+    },
+    {
+      "name": "goose_correct",
+      "text": "Yes, that's right! It's a goose. Well done! Look how calmly it's resting on the grass."
+    },
+    {
+      "name": "goose_reveal",
+      "text": "That's alright! This bird is called a goose. It has a long neck and webbed feet, and it likes to honk. We can enjoy watching it together."
+    },
+    {
+      "name": "goose_clarify",
+      "text": "Take all the time you need. Which bird do you think this is?"
+    },
+    {
+      "name": "peacock_hint",
+      "text": "Let's look at it together. It has a shining blue neck, and a long tail with eye-shaped patterns that it opens up like a big fan. Can you remember its name?"
+    },
+    {
+      "name": "peacock_guess_hint",
+      "text": "That's a lovely guess. Let's look at it together. It has a shining blue neck, and a long tail with eye-shaped patterns that it opens up like a big fan. Can you remember its name?"
+    },
+    {
+      "name": "peacock_correct",
+      "text": "Yes, that's right! It's a peacock. Well done! Watch for when it opens its beautiful tail."
+    },
+    {
+      "name": "peacock_reveal",
+      "text": "That's alright! This bird is called a peacock. It has a shining blue neck and opens its long tail like a fan. We can enjoy watching it together."
+    },
+    {
+      "name": "parrot_hint",
+      "text": "Let's look at it together. It has bright blue and white feathers and a curved little beak, and some of these birds can even copy words people say. Can you remember its name?"
+    },
+    {
+      "name": "parrot_guess_hint",
+      "text": "That's a lovely guess. Let's look at it together. It has bright blue and white feathers and a curved little beak, and some of these birds can even copy words people say. Can you remember its name?"
+    },
+    {
+      "name": "parrot_correct",
+      "text": "Yes, that's right! It's a parrot. Well done! Maybe it will say hello to us."
+    },
+    {
+      "name": "parrot_reveal",
+      "text": "That's alright! This bird is called a parrot. It has bright blue and white feathers, and it can copy words people say. We can enjoy watching it together."
+    }
   ]
 }

@@ -2,7 +2,7 @@
 // NeuroCompanion — Flower Activity: shows Carl and the flower, then restores the view
 //
 // The garden moves the camera only during its entry flight, which is over before
-// an activity can start.
+// an activity can start. While Carl walks, the camera stays put and turns to watch him.
 
 using UnityEngine;
 
@@ -10,10 +10,6 @@ namespace NeuroCompanion.Activities.Flower
 {
     public class FlowerCameraController : MonoBehaviour
     {
-        /// <summary>A view from the near side of the pink rose, with Carl beside it.</summary>
-        public static readonly Vector3 FlowerViewPosition = new Vector3(1.9f, 1.4f, -17.2f);
-        public static readonly Vector3 FlowerViewTarget = new Vector3(4.15f, 0.6f, -14.65f);
-
         private const float GlideSeconds = 3f;
         private const float FollowSharpness = 1.5f;
 
@@ -27,9 +23,14 @@ namespace NeuroCompanion.Activities.Flower
         private Quaternion _savedRotation;
         private Vector3 _fromPosition;
         private Quaternion _fromRotation;
+        private Vector3 _viewPosition;
+        private Quaternion _viewRotation;
         private float _glideTime;
 
         public bool IsReturning => _mode == Mode.Returning;
+
+        /// <summary>True while gliding to a flower or bird view.</summary>
+        public bool IsFraming => _mode == Mode.Framing && _glideTime < GlideSeconds;
 
         /// <summary>Stays in place and turns gently to watch Carl walk.</summary>
         public void Follow(Transform subject)
@@ -39,11 +40,20 @@ namespace NeuroCompanion.Activities.Flower
             _mode = Mode.Following;
         }
 
-        /// <summary>Glides to the close view of the flower. Safe to call repeatedly.</summary>
-        public void Frame()
+        /// <summary>
+        /// Moves to a close view of a flower: a glide, or a cut when the glide would pass
+        /// through plants. Safe to call repeatedly with the same view.
+        /// </summary>
+        public void Frame(Vector3 position, Vector3 target, bool glide)
         {
-            if (_mode == Mode.Framing || !Acquire()) return;
+            Quaternion rotation = Quaternion.LookRotation(target - position);
+            if (_mode == Mode.Framing && _viewPosition == position && _viewRotation == rotation) return;
+            if (!Acquire()) return;
+
+            _viewPosition = position;
+            _viewRotation = rotation;
             BeginGlide(Mode.Framing);
+            if (!glide) _glideTime = GlideSeconds;
         }
 
         /// <summary>Glides back to the view in use before the activity.</summary>
@@ -112,10 +122,8 @@ namespace NeuroCompanion.Activities.Flower
             _glideTime += Time.deltaTime;
             float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_glideTime / GlideSeconds));
 
-            Vector3 position = _mode == Mode.Framing ? FlowerViewPosition : _savedPosition;
-            Quaternion rotation = _mode == Mode.Framing
-                ? Quaternion.LookRotation(FlowerViewTarget - FlowerViewPosition)
-                : _savedRotation;
+            Vector3 position = _mode == Mode.Framing ? _viewPosition : _savedPosition;
+            Quaternion rotation = _mode == Mode.Framing ? _viewRotation : _savedRotation;
 
             view.SetPositionAndRotation(
                 Vector3.Lerp(_fromPosition, position, t),

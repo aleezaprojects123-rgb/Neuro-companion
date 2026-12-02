@@ -37,7 +37,17 @@ namespace NeuroCompanion.Activities.Flower
             "buttercup", "buttercups", "bluebell", "bluebells", "zinnia", "zinnias",
             "camellia", "camellias", "lotus", "magnolia", "magnolias", "hydrangea", "hydrangeas",
             "snowdrop", "snowdrops", "primrose", "primroses", "dandelion", "dandelions",
-            "daisy", "daisies", "cherry blossom", "cherry blossoms", "sun flower", "sun flowers"
+            "daisy", "daisies", "cherry blossom", "cherry blossoms", "sun flower", "sun flowers",
+            "lavenders", "lilac", "lilacs", "hyacinth", "hyacinths", "heather", "lupin", "lupins",
+            "lupine", "lupines", "salvia", "salvias", "wisteria", "aster", "asters", "chamomile",
+            "cosmos", "calendula", "calendulas",
+            // Birds
+            "parrot", "parrots", "budgie", "budgies", "budgerigar", "budgerigars", "parakeet", "parakeets",
+            "macaw", "macaws", "cockatoo", "cockatoos", "cockatiel", "cockatiels", "lovebird", "lovebirds",
+            "toucan", "toucans", "peacock", "peacocks", "peahen", "peahens", "peafowl", "pea cock",
+            "turkey", "turkeys", "pheasant", "pheasants", "goose", "geese", "duck", "ducks", "swan", "swans",
+            "sparrow", "sparrows", "robin", "robins", "pigeon", "pigeons", "dove", "doves", "crow", "crows",
+            "eagle", "eagles", "owl", "owls", "hen", "hens", "chicken", "chickens", "flamingo", "flamingos"
         };
 
         // Words that may surround a flower name in a plain guess. Any other word
@@ -45,12 +55,12 @@ namespace NeuroCompanion.Activities.Flower
         private static readonly HashSet<string> FillerWords = new HashSet<string>
         {
             "i", "think", "believe", "guess", "would", "say", "it", "its", "is", "that", "thats",
-            "this", "theyre", "a", "an", "the", "some", "flower", "flowers", "one", "maybe",
+            "this", "theyre", "a", "an", "the", "some", "flower", "flowers", "bird", "birds", "one", "maybe",
             "perhaps", "probably", "possibly", "could", "be", "might", "yes", "yeah", "oh", "ah",
             "um", "umm", "uh", "er", "erm", "hmm", "well", "so", "of", "course", "my", "friend",
             "carl", "lovely", "beautiful", "pretty", "nice", "little", "white", "yellow", "pink",
-            "red", "purple", "orange", "blue", "im", "sure", "definitely", "certainly",
-            "called"
+            "red", "purple", "orange", "blue", "golden", "bright", "im", "sure", "definitely",
+            "certainly", "called"
         };
 
         // Multi-word phrases that are filler only as a whole. "like" and "are" are
@@ -104,6 +114,42 @@ namespace NeuroCompanion.Activities.Flower
             foreach (string word in normalizedText.Split(' '))
             {
                 if (NegationWords.Contains(word)) return true;
+            }
+            return false;
+        }
+
+        private static readonly HashSet<string> SoundWords = new HashSet<string>
+        {
+            "uh", "um", "umm", "uhm", "er", "erm", "hmm", "hm", "mm", "mmm", "ah", "oh", "eh", "huh", "ha", "aha"
+        };
+
+        /// <summary>True when the text has at least one word that is not just a sound like "uh" or "hmm".</summary>
+        public static bool HasRealWords(string transcript)
+        {
+            string text = Normalize(transcript);
+            if (text.Length == 0) return false;
+            foreach (string word in text.Split(' '))
+                if (!SoundWords.Contains(word)) return true;
+            return false;
+        }
+
+        /// <summary>True when the text names any flower: this one, a look-alike, or another known flower.</summary>
+        public static bool MentionsFlower(string transcript, FlowerDefinition flower)
+        {
+            string padded = " " + Normalize(transcript) + " ";
+            if (padded.Trim().Length == 0) return false;
+
+            var names = new List<string>(KnownFlowerNames);
+            if (flower != null)
+            {
+                names.AddRange(flower.acceptedAnswers ?? new string[0]);
+                names.AddRange(flower.lookalikeNames ?? new string[0]);
+            }
+
+            foreach (string name in names)
+            {
+                string normalized = Normalize(name);
+                if (normalized.Length > 0 && padded.Contains(" " + normalized + " ")) return true;
             }
             return false;
         }

@@ -42,11 +42,11 @@ namespace NeuroCompanion.Activities.Flower
         private static readonly Regex Answer = Build(
             @"(?:(?:can|could|would) you (?:please )?)?tell me(?: the answer| what it is| its name)?|" +
             @"give me the answer|what is the answer|whats the answer|the answer|" +
-            @"what flower is (?:it|this|that)|what is (?:it|this|that)(?: flower)?|whats (?:it|this|that)(?: flower)?(?: called)?|" +
+            @"what (?:flower|bird) is (?:it|this|that)|what is (?:it|this|that)(?: flower| bird)?|whats (?:it|this|that)(?: flower| bird)?(?: called)?|" +
             @"what is (?:it|this|that) called|i give up|you tell me");
 
         private static readonly Regex Skip = Build(
-            @"(?:(?:lets|can we|i want to) )?skip(?: it| this| that| this one| that one| this flower| the flower| the question)?|" +
+            @"(?:(?:lets|can we|i want to) )?skip(?: it| this| that| this one| that one| this flower| the flower| this bird| the bird| the question)?|" +
             @"next one|next flower");
 
         private static readonly Regex Pause = Build(

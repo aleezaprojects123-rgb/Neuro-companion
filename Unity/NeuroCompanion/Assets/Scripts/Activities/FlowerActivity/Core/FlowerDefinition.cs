@@ -75,6 +75,123 @@ namespace NeuroCompanion.Activities.Flower
             };
         }
 
+        /// <summary>Returns a new copy of the lavender under the right-hand cherry tree.</summary>
+        public static FlowerDefinition CreateLavender()
+        {
+            return new FlowerDefinition
+            {
+                id = "lavender",
+                displayName = "Lavender",
+                acceptedAnswers = new[]
+                {
+                    "lavender", "lavenders", "purple lavender",
+                    "english lavender", "french lavender"
+                },
+                lookalikeNames = new[]
+                {
+                    "lilac", "lilacs", "hyacinth", "hyacinths", "heather", "lupin", "lupins",
+                    "lupine", "lupines", "salvia", "salvias", "wisteria"
+                },
+                questionLine = "Can you tell me what this flower is?",
+                guessAcknowledgementLine = "That's a lovely guess.",
+                hintLine = "Let's look at it together. It has tall stems covered in tiny purple flowers, and it has a soft, calming scent. People often keep it in little bags to help them sleep. Can you remember its name?",
+                correctLine = "Yes, that's right! It's lavender. Well done! Look at all those tiny purple flowers.",
+                revealLine = "That's alright! This flower is called lavender. It has tiny purple flowers and a soft, calming scent. We can enjoy looking at it together.",
+                clarifyLine = "Take all the time you need. Which flower do you think this is?"
+            };
+        }
+
+        /// <summary>Returns a new copy of the marigold under the far cherry tree.</summary>
+        public static FlowerDefinition CreateMarigold()
+        {
+            return new FlowerDefinition
+            {
+                id = "marigold",
+                displayName = "Marigold",
+                acceptedAnswers = new[]
+                {
+                    "marigold", "marigolds", "golden marigold", "golden marigolds",
+                    "orange marigold", "orange marigolds", "yellow marigold", "yellow marigolds",
+                    "french marigold", "french marigolds", "african marigold", "african marigolds",
+                    "pot marigold", "pot marigolds"
+                },
+                lookalikeNames = new[]
+                {
+                    "calendula", "calendulas", "chrysanthemum", "chrysanthemums",
+                    "dahlia", "dahlias", "zinnia", "zinnias", "carnation", "carnations"
+                },
+                questionLine = "Can you tell me what this flower is?",
+                guessAcknowledgementLine = "That's a lovely guess.",
+                hintLine = "Let's look at it together. It has bright orange and golden yellow petals, ruffled like a little pompom. Gardeners often plant it to keep pests away. Can you remember its name?",
+                correctLine = "Yes, that's right! It's a marigold. Well done! Look at that bright orange colour.",
+                revealLine = "That's alright! This flower is called a marigold. It has bright orange and golden yellow petals. We can enjoy looking at it together.",
+                clarifyLine = "Take all the time you need. Which flower do you think this is?"
+            };
+        }
+
+        // ---- Birds (the same rules apply; the class name is historical) ----
+
+        private const string BirdQuestion = "Can you tell me what this bird is?";
+        private const string BirdClarify = "Take all the time you need. Which bird do you think this is?";
+
+        /// <summary>The goose sitting on the lawn beside the path.</summary>
+        public static FlowerDefinition CreateGoose()
+        {
+            return new FlowerDefinition
+            {
+                id = "goose",
+                displayName = "Goose",
+                acceptedAnswers = new[] { "goose", "geese", "white goose", "grey goose", "gray goose", "farm goose" },
+                lookalikeNames = new[] { "duck", "ducks", "swan", "swans" },
+                questionLine = BirdQuestion,
+                guessAcknowledgementLine = "That's a lovely guess.",
+                hintLine = "Let's look at it together. It has a long neck, webbed feet, and it often honks loudly near ponds and farms. Can you remember its name?",
+                correctLine = "Yes, that's right! It's a goose. Well done! Look how calmly it's resting on the grass.",
+                revealLine = "That's alright! This bird is called a goose. It has a long neck and webbed feet, and it likes to honk. We can enjoy watching it together.",
+                clarifyLine = BirdClarify
+            };
+        }
+
+        /// <summary>The peacock on the lawn, which opens its tail like a fan.</summary>
+        public static FlowerDefinition CreatePeacock()
+        {
+            return new FlowerDefinition
+            {
+                id = "peacock",
+                displayName = "Peacock",
+                acceptedAnswers = new[] { "peacock", "peacocks", "pea cock", "peafowl", "indian peacock", "blue peacock" },
+                lookalikeNames = new[] { "peahen", "peahens", "turkey", "turkeys", "pheasant", "pheasants" },
+                questionLine = BirdQuestion,
+                guessAcknowledgementLine = "That's a lovely guess.",
+                hintLine = "Let's look at it together. It has a shining blue neck, and a long tail with eye-shaped patterns that it opens up like a big fan. Can you remember its name?",
+                correctLine = "Yes, that's right! It's a peacock. Well done! Watch for when it opens its beautiful tail.",
+                revealLine = "That's alright! This bird is called a peacock. It has a shining blue neck and opens its long tail like a fan. We can enjoy watching it together.",
+                clarifyLine = BirdClarify
+            };
+        }
+
+        /// <summary>The small blue parrot (a budgie) standing on the bench.</summary>
+        public static FlowerDefinition CreateParrot()
+        {
+            return new FlowerDefinition
+            {
+                id = "parrot",
+                displayName = "Parrot",
+                acceptedAnswers = new[]
+                {
+                    "parrot", "parrots", "blue parrot", "little parrot", "budgie", "budgies",
+                    "budgerigar", "budgerigars", "parakeet", "parakeets", "lovebird", "lovebirds"
+                },
+                lookalikeNames = new[] { "cockatiel", "cockatiels", "cockatoo", "cockatoos", "macaw", "macaws" },
+                questionLine = BirdQuestion,
+                guessAcknowledgementLine = "That's a lovely guess.",
+                hintLine = "Let's look at it together. It has bright blue and white feathers and a curved little beak, and some of these birds can even copy words people say. Can you remember its name?",
+                correctLine = "Yes, that's right! It's a parrot. Well done! Maybe it will say hello to us.",
+                revealLine = "That's alright! This bird is called a parrot. It has bright blue and white feathers, and it can copy words people say. We can enjoy watching it together.",
+                clarifyLine = BirdClarify
+            };
+        }
+
         /// <summary>Returns a new copy of the daisy definition.</summary>
         public static FlowerDefinition CreateDaisy()
         {
@@ -87,7 +204,12 @@ namespace NeuroCompanion.Activities.Flower
                     "daisy", "daisies",
                     "white daisy", "white daisies",
                     "common daisy", "common daisies",
-                    "shasta daisy", "shasta daisies"
+                    "shasta daisy", "shasta daisies",
+                    "oxeye daisy", "oxeye daisies"
+                },
+                lookalikeNames = new[]
+                {
+                    "chamomile", "aster", "asters", "chrysanthemum", "chrysanthemums", "cosmos"
                 },
                 questionLine = "Can you tell me what this flower is?",
                 guessAcknowledgementLine = "That's a lovely guess.",
