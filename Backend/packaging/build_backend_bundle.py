@@ -90,6 +90,16 @@ def copy_app(dest: Path) -> None:
     print(f"Database snapshot: {data / 'neurocompanion.db'}")
 
 
+def precompile(out: Path) -> None:
+    """Compile every .py once, here. The app runs Python with -B (it never writes into the
+    install folder), so without this it would recompile pandas, scikit-learn, etc. on
+    every launch: measured 41 s instead of ~10 s."""
+    import subprocess
+    print("Pre-compiling the backend and its libraries (a few minutes) ...")
+    subprocess.run([str(out / "runtime" / "python.exe"), "-m", "compileall", "-q", "-j", "0",
+                    str(out / "runtime" / "Lib"), str(out / "app")], check=False)
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
@@ -99,6 +109,7 @@ def main() -> None:
         raise SystemExit(f"{out} already exists; remove it first.")
     copy_runtime(out / "runtime")
     copy_app(out / "app")
+    precompile(out)
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"Backend bundle ready: {out} ({size / 1e6:.0f} MB)")
 

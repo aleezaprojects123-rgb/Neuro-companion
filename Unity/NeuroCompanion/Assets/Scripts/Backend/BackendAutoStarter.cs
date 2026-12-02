@@ -31,7 +31,9 @@ namespace NeuroCompanion.Backend
         public enum StartupState { NotStarted, Starting, Ready, Failed }
 
         public const string HealthUrl = "http://127.0.0.1:8000/health";
-        public const float StartupTimeoutSeconds = 90f;
+        // A cold start on a slow PC (just booted, antivirus scanning, little free memory) can take
+        // well over a minute while the garden is loading at the same time.
+        public const float StartupTimeoutSeconds = 240f;
 
         /// <summary>Desktop build only: whether the backend is ready, still starting, or failed.</summary>
         public static StartupState State { get; private set; } = StartupState.NotStarted;

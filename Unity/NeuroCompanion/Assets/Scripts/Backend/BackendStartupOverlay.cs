@@ -84,7 +84,8 @@ namespace NeuroCompanion.Backend
                 default:
                     _title.text = "NeuroCompanion";
                     int dots = (int)((Time.realtimeSinceStartup - _shownAt) * 2f) % 4;
-                    _message.text = "Getting the garden ready" + new string('.', dots);
+                    _message.text = "Getting the garden ready" + new string('.', dots) +
+                                    (Time.realtimeSinceStartup - _shownAt > 20f ? "\nThis can take a minute." : "");
                     return;
             }
         }

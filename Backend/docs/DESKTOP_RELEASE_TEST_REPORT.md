@@ -16,7 +16,7 @@
 | A4 | First launch crashed in the Intel graphics driver | ⚠️ ➜ ✅ fixed | Crash in `igd10iumd64` during D3D11 device creation in graphics-jobs mode. Turning graphics jobs off in `boot.config` fixed it; app then ran stably. |
 | B1 | Backend starts by itself, hidden, no console | ✅ | `BackendAutoStarter` logged "Started packaged backend", then "Backend is ready". |
 | B2 | Health endpoint | ✅ | `/health` returned `{"status":"ok","model_loaded":true}`. |
-| B3 | Startup time | ✅ ~7.5 s alone; ~70 s with the game | The loading screen covers this wait. |
+| B3 | Startup time | ✅ 19 s normal launch; 142 s first launch after a rebuild | The release was first shipped without compiled bytecode, so every launch recompiled pandas and scikit-learn (41 s) and one launch timed out at 90 s. Fixed: the bundle is now pre-compiled (`build_backend_bundle.py`), and the wait limit is 240 s with a "This can take a minute" note. The first launch after a rebuild is slow because Windows Defender scans the new files and only ~1 GB of RAM was free. |
 | B4 | No dependence on developer Python | ✅ | Ran with `PATH` limited to `C:\Windows`. `python314._pth` isolates the runtime. |
 | B5 | No duplicate backend | ✅ by design | Exits with code 3 if port 8000 is taken. The app reuses a healthy backend and allows only one window (`single-instance`). |
 | B6 | Backend ends with the app | ✅ | When the parent process ended, the log shows "NeuroCompanion closed; stopping backend". When the EXE crashed, the job object ended the backend and nothing was left on port 8000. |
